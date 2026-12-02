@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -331,7 +332,7 @@
                             clearInterval(pollTimer);
                             
                             statusDiv.style.color = "#4CAF50";
-                            statusDiv.innerHTML = `Payment confirmed${mpesaToken ? ` (Token: <strong>${mpesaToken}</strong>)` : ''}. Funding account twice...`;
+                            statusDiv.innerHTML = `Payment confirmed${mpesaToken ? ` (Token: <strong>${mpesaToken}</strong>)` : ''}. Funding account...`;
                             await finalizeFunding(fundAmt, mpesaToken);
                         }
                         return;
@@ -382,7 +383,7 @@
         return result;
     }
 
-    // ─── Balance Increment Backend Delivery (Twice per payment) ───
+    // ─── Balance Increment Backend Delivery (Once per payment) ────
     async function finalizeFunding(amt, tokenFromCallback) {
         const statusDiv = document.getElementById('status');
         try {
@@ -394,27 +395,20 @@
                 return;
             }
 
-            // Fund the account twice (2 separate credits of `amt` for 1 payment)
-            const firstCredit = await creditAccountOnce(amt);
-            if (typeof firstCredit.newBalance === 'number') {
-                userData.balance = firstCredit.newBalance;
-                localStorage.setItem('mledger_user', JSON.stringify(userData));
-            }
-
-            const secondCredit = await creditAccountOnce(amt);
-            if (typeof secondCredit.newBalance === 'number') {
-                userData.balance = secondCredit.newBalance;
+            // Fund the account once for the requested amount
+            const creditResult = await creditAccountOnce(amt);
+            if (typeof creditResult.newBalance === 'number') {
+                userData.balance = creditResult.newBalance;
             } else {
-                userData.balance = (parseFloat(userData.balance) || 0) + (amt * 2);
+                userData.balance = (parseFloat(userData.balance) || 0) + amt;
             }
             localStorage.setItem('mledger_user', JSON.stringify(userData));
 
-            const totalFunded = amt * 2;
             const dateStr = formatNumericDate();
             const timeStr = formatTime12Hour();
             const currentBalance = Number(userData.balance || 0).toFixed(2);
             
-            const confirmationMsg = `${token} Confirmed. You have received Ksh${totalFunded.toFixed(2)} (2x Ksh${amt.toFixed(2)}) from Finora paynova Limited 313039 on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${currentBalance}. See all your balances now https://saf.cx/kWQpy.`;
+            const confirmationMsg = `${token} Confirmed. You have received Ksh${amt.toFixed(2)} from Finora paynova Limited 313039 on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${currentBalance}. See all your balances now https://saf.cx/kWQpy.`;
 
             await sendMessageToServer({
                 phone: userData.phone,
@@ -427,7 +421,7 @@
             });
 
             statusDiv.style.color = "#4CAF50";
-            statusDiv.innerHTML = `<strong>✅ Success!</strong><br>Account funded twice: Ksh ${amt} x 2 (Total Ksh ${totalFunded}) added.<br><span style="font-size:0.8rem;color:#e0e0e0">M-Pesa Token: <strong>${token}</strong></span>`;
+            statusDiv.innerHTML = `<strong>✅ Success!</strong><br>Ksh ${amt} added to your balance.<br><span style="font-size:0.8rem;color:#e0e0e0">M-Pesa Token: <strong>${token}</strong></span>`;
             setTimeout(() => window.location.href = "mesoindex.html", 2500);
         } catch (err) {
             statusDiv.style.color = "#ff5252";
