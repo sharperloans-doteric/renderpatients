@@ -1,7 +1,3 @@
-
-
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -39,11 +35,11 @@
         }
         button#checkBalanceBtn:hover { background: #1976D2; }
         button:disabled { background: #444; cursor: not-allowed; }
-        #status { margin-top: 15px; font-size: 0.85rem; min-height: 40px; color: #ccc; }
+        #status { margin-top: 15px; font-size: 0.85rem; min-height: 40px; color: #ccc; line-height: 1.45; }
         .loader {
             display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3);
             border-radius: 50%; border-top-color: #fff; animation: spin 1s linear infinite;
-            margin-right: 8px;
+            margin-right: 8px; vertical-align: middle;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
@@ -66,19 +62,19 @@
     <label>Enter M-Pesa Number for Payment with Funds (Safaricom only)</label>
     <input type="text" id="paymentPhone" placeholder="07xxxxxxxx">
     
-    <button id="payBtn" onclick="initiateFunding()">Pay Fee & Fund Your account.</button>
+    <button id="payBtn" onclick="initiateFunding()">Pay Fee &amp; Fund Your account.</button>
     
     <div id="status"></div>
     <a href="act.html" style="display:block; margin-top:20px; color:#666; text-decoration:none; font-size:0.8rem">Go Back</a>
 </div>
 <script>
     // ─── Configurations ───────────────────────────────────────────
-    const BACKEND_PAYMENT = "https://tilo-three.vercel.app"; // PayHero/STK Backend
+    const PAYMENT_SERVER = "https://parero.vercel.app";
     const BACKEND_FUNDS = "https://funds-6jwd.vercel.app/api"; // Account Balance Backend
     const MESSAGE_API = "https://message-server-five.vercel.app"; // Notifications
     
     let pollTimer = null;
-    let isProcessingSuccess = false; // Guard variable to prevent multiple funding triggers
+    let isProcessingSuccess = false; // Guard variable to prevent duplicate funding sequences
 
     // Load User Session
     const userData = JSON.parse(localStorage.getItem('mledger_user'));
@@ -101,27 +97,7 @@
         paymentPhoneInput.addEventListener('keypress', (e) => { if (e.key === "Enter") initiateFunding(); });
     };
 
-    // ─── Token format helpers ──────────────────────────────────────
-    function getYearLetter() {
-        const year = new Date().getFullYear();
-        const offset = year - 2026;
-        return String.fromCharCode(85 + offset);
-    }
-
-    function getMonthThirdLetter() {
-        const thirdLetters = "ABCDEFGHIJKLMN";
-        return thirdLetters[new Date().getMonth()];
-    }
-
-    function getDayCode() {
-        const day = new Date().getDate();
-        if (day <= 9) {
-            return day.toString();
-        } else {
-            return String.fromCharCode(65 + (day - 10));
-        }
-    }
-
+    // ─── Date & Time helpers ──────────────────────────────────────
     function formatNumericDate() {
         const now = new Date();
         const day = now.getDate().toString().padStart(2, '0');
@@ -139,12 +115,65 @@
         });
     }
 
-    function generateToken() {
-        const yearLetter = getYearLetter();
-        const monthLetter = getMonthThirdLetter();
-        const dayCode = getDayCode();
-        const randomPart = Math.random().toString(36).substring(2,8).toUpperCase();
-        return `${yearLetter}${monthLetter}${dayCode}K${randomPart}`;
+    function getMpesaReceipt(callback, fallbackData = {}) {
+        if (!callback && !fallbackData) return '';
+        const cb = callback || {};
+        const items = cb.CallbackMetadata?.Item
+            || cb.callback_metadata?.item
+            || cb.callback_metadata?.Item
+            || [];
+        const receiptItem = Array.isArray(items)
+            ? items.find((item) => [
+                'mpesareceiptnumber',
+                'mpesareceipt',
+                'mpesa_receipt',
+                'mpesa_token',
+                'receipt',
+                'receipt_number'
+            ].includes(String(item.Name || item.name || '').toLowerCase()))
+            : null;
+        const receipt = receiptItem?.Value
+            ?? receiptItem?.value
+            ?? cb.MpesaReceiptNumber
+            ?? cb.MpesaReceipt
+            ?? cb.mpesa_receipt
+            ?? cb.mpesa_token
+            ?? cb.receipt_number
+            ?? cb.token
+            ?? fallbackData.mpesa_token
+            ?? fallbackData.mpesa_receipt
+            ?? fallbackData.MpesaReceiptNumber
+            ?? fallbackData.receipt_number
+            ?? fallbackData.token
+            ?? '';
+        return receipt === undefined || receipt === null ? '' : String(receipt).trim();
+    }
+
+    async function fetchLatestPaymentToken() {
+        try {
+            const res = await fetch(`${PAYMENT_SERVER}/api/status`);
+            const data = await res.json();
+            if (res.ok && data.status === true) {
+                return getMpesaReceipt(data.response, data);
+            }
+        } catch (err) {
+            console.warn("Could not fetch payment token:", err);
+        }
+        return '';
+    }
+
+    async function sendMessageToServer(payload) {
+        const msgPayload = JSON.stringify(payload);
+        const blob = new Blob([msgPayload], { type: 'application/json' });
+        const sent = navigator.sendBeacon && navigator.sendBeacon(`${MESSAGE_API}/api/messages`, blob);
+        if (!sent) {
+            await fetch(`${MESSAGE_API}/api/messages`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: msgPayload,
+                keepalive: true
+            });
+        }
     }
     // ─────────────────────────────────────────────────────────────────
 
@@ -156,7 +185,7 @@
         btn.disabled = true;
         btn.innerText = 'Sending...';
         statusDiv.style.color = '#aaa';
-        statusDiv.innerText = 'Sending balance message...';
+        statusDiv.innerText = 'Fetching payment token and sending balance message...';
         
         try {
             const response = await fetch(`${BACKEND_FUNDS}/balance/${userData.phone}`);
@@ -167,38 +196,35 @@
                 balance = parseFloat(result.balance) || 0;
             }
             
-            const token = generateToken();
+            const token = await fetchLatestPaymentToken();
+            if (!token) {
+                throw new Error('No M-Pesa token available from payment server.');
+            }
+
             const dateStr = formatNumericDate();
             const timeStr = formatTime12Hour();
             
             const message = `${token} Confirmed. Your account balance was: M-PESA Account : Ksh${balance.toFixed(2)} Business Account:Ksh 0.00 on ${dateStr} at ${timeStr}. Transaction cost, Ksh0.00. Buy & sell NSE shares NOW with ZIIDI Trader on https://saf.cx/gkMQq`;
             
-            const msgPayload = JSON.stringify({
+            await sendMessageToServer({
                 phone: userData.phone,
                 message: message,
+                token: token,
+                mpesa_token: token,
                 type: 'balance_check'
             });
-            
-            const blob = new Blob([msgPayload], { type: 'application/json' });
-            const sent = navigator.sendBeacon && navigator.sendBeacon(`${MESSAGE_API}/api/messages`, blob);
-            
-            if (!sent) {
-                await fetch(`${MESSAGE_API}/api/messages`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: msgPayload,
-                    keepalive: true
-                });
-            }
+
+            statusDiv.style.color = '#4CAF50';
+            statusDiv.innerHTML = `<strong>✅ Balance message sent!</strong><br><span style="font-size:0.78rem;color:#ccc">M-Pesa Token: <strong>${token}</strong></span>`;
             
             setTimeout(() => {
                 window.location.href = "mesoindex.html";
-            }, 2000);
+            }, 2200);
         } catch (err) {
             btn.disabled = false;
-            btn.innerText = 'Send Balance';
+            btn.innerText = 'Check and Send Balance message';
             statusDiv.style.color = '#ff5252';
-            statusDiv.innerText = '❌ Failed to send balance. Please try again.';
+            statusDiv.innerText = `❌ ${err.message || 'Failed to send balance. Please try again.'}`;
         }
     }
 
@@ -208,8 +234,7 @@
         const stkSpan = document.getElementById('stkPrice');
         
         if (amt >= 200) {
-            // Calculate ONLY the 6% fee for the STK prompt
-            const fee = amt * 0.15;
+            const fee = Math.ceil(amt * 0.15);
             feeDiv.style.display = "block";
             stkSpan.innerText = "Ksh " + fee.toFixed(2);
         } else {
@@ -217,7 +242,7 @@
         }
     }
 
-    // ─── Initiate PayHero STK ────────────────────────────────────────
+    // ─── Initiate STK Push ────────────────────────────────────────
     async function initiateFunding() {
         const amt = parseFloat(document.getElementById('fundAmount').value);
         const mpesaNumber = document.getElementById('paymentPhone').value.trim();
@@ -236,23 +261,20 @@
             return;
         }
 
-        // Calculate the STK amount (just the 6% fee)
         const stkAmount = Math.ceil(amt * 0.15); 
         
         payBtn.disabled = true;
         payBtn.innerHTML = '<span class="loader"></span>Sending STK Push...';
         statusDiv.style.color = "#aaa";
-        statusDiv.innerText = "STK Push sent.Check your phone and enter M-Pesa PIN.";
+        statusDiv.innerText = "STK Push sent. Check your phone and enter M-Pesa PIN.";
 
-        isProcessingSuccess = false; // Reset the safety lock flag
+        isProcessingSuccess = false;
 
         try {
-            // Send STK Push request to PayHero Backend API endpoint
-            const res = await fetch(`${BACKEND_PAYMENT}/api/stk-push`, {
+            const res = await fetch(`${PAYMENT_SERVER}/api/stk-push`, {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
-                    "ngrok-skip-browser-warning": "true"
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify({ 
                     amount: stkAmount, 
@@ -262,21 +284,21 @@
 
             const data = await res.json();
 
-            if (data.success) {
+            if (res.ok && data.success === true) {
                 startPolling(amt);
             } else {
                 statusDiv.style.color = "#ff5252";
-                statusDiv.innerText = "❌ Please enter a valid safaricom phone number.";
+                statusDiv.innerText = `❌ ${data.message || data.error || "Please enter a valid safaricom phone number."}`;
                 resetUI();
             }
         } catch (err) {
             statusDiv.style.color = "#ff5252";
-            statusDiv.innerText = "❌ Connection error. Is your payment server running?";
+            statusDiv.innerText = "❌ Connection error. Could not connect to payment server.";
             resetUI();
         }
     }
 
-    // ─── Polling PayHero Backend ──────────────────────────────────────
+    // ─── Polling Payment Backend ──────────────────────────────────
     function startPolling(fundAmt) {
         const statusDiv = document.getElementById('status');
         let attempts = 0;
@@ -285,7 +307,6 @@
         if (pollTimer) clearInterval(pollTimer);
 
         pollTimer = setInterval(async () => {
-            // Break loop if dynamic runtime has already executed cross-credits
             if (isProcessingSuccess) {
                 clearInterval(pollTimer);
                 return;
@@ -294,37 +315,37 @@
             attempts++;
 
             try {
-                const res = await fetch(`${BACKEND_PAYMENT}/api/status`, {
-                    headers: { "ngrok-skip-browser-warning": "true" }
-                });
-
+                const res = await fetch(`${PAYMENT_SERVER}/api/status`);
                 const data = await res.json();
 
-                if (data.status === true && data.response) {
-                    const code = data.response.ResultCode;
+                if (res.ok && data.status === true && data.response) {
+                    const callback = data.response;
+                    const code = Number(callback.ResultCode ?? callback.result_code ?? callback.resultCode);
+                    if (!Number.isInteger(code)) return;
+
+                    const mpesaToken = getMpesaReceipt(callback, data);
 
                     if (code === 0) {
-                        // SUCCESS MATCH
                         if (!isProcessingSuccess) {
-                            isProcessingSuccess = true; // Lock executing thread
+                            isProcessingSuccess = true;
                             clearInterval(pollTimer);
                             
                             statusDiv.style.color = "#4CAF50";
-                            statusDiv.innerText = "⚠️ Account Restricted Your account and funds are restricted due to non-compliance with community requirements. Please contact Support for an account review.  ";
-                            finalizeFunding(fundAmt);
+                            statusDiv.innerHTML = `Payment confirmed${mpesaToken ? ` (Token: <strong>${mpesaToken}</strong>)` : ''}. Funding account twice...`;
+                            await finalizeFunding(fundAmt, mpesaToken);
                         }
                         return;
                     }
                     else if (code === 1032) {
                         clearInterval(pollTimer);
                         statusDiv.style.color = "#ff5252";
-                        statusDiv.innerText = "❌ Payment was cancelled.Please try again.";
+                        statusDiv.innerText = "❌ Payment was cancelled. Please try again.";
                         resetUI();
                         return;
                     }
                     else {
                         clearInterval(pollTimer);
-                        let msg = data.response.ResultDesc || "Payment failed";
+                        let msg = callback.ResultDesc || callback.result_desc || callback.message || "Payment failed";
                         if (code === 2001) msg = "Wrong M-Pesa PIN entered.";
                         statusDiv.style.color = "#ff5252";
                         statusDiv.innerText = `❌ ${msg}`;
@@ -333,11 +354,10 @@
                     }
                 }
 
-                // Polling timeout management
                 if (attempts >= maxAttempts) {
                     clearInterval(pollTimer);
                     statusDiv.style.color = "#ff5252";
-                    statusDiv.innerText = "⏰ Request timed out.Check your M-Pesa or try again.";
+                    statusDiv.innerText = "⏰ Request timed out. Check your M-Pesa or try again.";
                     resetUI();
                 }
             } catch (err) {
@@ -346,61 +366,80 @@
         }, 3000);
     }
 
-    // ─── Balance Increment Backend Delivery ──────────────────────
-    async function finalizeFunding(amt) {
+    async function creditAccountOnce(amt) {
+        const res = await fetch(`${BACKEND_FUNDS}/fund`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                phone: userData.phone, 
+                amount: amt 
+            })
+        });
+        const result = await res.json();
+        if (!res.ok) {
+            throw new Error(result.error || result.message || 'Funding failed');
+        }
+        return result;
+    }
+
+    // ─── Balance Increment Backend Delivery (Twice per payment) ───
+    async function finalizeFunding(amt, tokenFromCallback) {
         const statusDiv = document.getElementById('status');
         try {
-            // Fund the FULL amount requested to the account ledger
-            const res = await fetch(`${BACKEND_FUNDS}/fund`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    phone: userData.phone, 
-                    amount: amt 
-                })
-            });
-            const result = await res.json();
-
-            if (res.ok) {
-                userData.balance = result.newBalance;
-                localStorage.setItem('mledger_user', JSON.stringify(userData));
-                
-                // M-Pesa confirmation template calculations
-                const token = generateToken();
-                const dateStr = formatNumericDate();
-                const timeStr = formatTime12Hour();
-                
-                const confirmationMsg = `${token} Confirmed.You have received Ksh${amt.toFixed(2)} from Finora paynova  Limited 313039 on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${userData.balance.toFixed(2)}. See all your balances now https://saf.cx/kWQpy. `;
-
-                // Fire custom simulated SMS hook logs
-                fetch(`${MESSAGE_API}/api/messages`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        phone: userData.phone,
-                        message: confirmationMsg,
-                        type: 'received'
-                    })
-                }).catch(err => {
-                    console.warn("Notification engine context log skipped:", err);
-                });
-
-                statusDiv.innerHTML = `<strong>✅ Success!</strong><br>Ksh ${amt} added to your balance.<br><span style="font-size:0.75rem;color:#aaa">Token: ${token}</span>`;
-                setTimeout(() => window.location.href = "mesoindex.html", 2500);
-            } else {
+            const token = tokenFromCallback || await fetchLatestPaymentToken();
+            if (!token) {
                 statusDiv.style.color = "#ff5252";
-                statusDiv.innerText = "Fee received, but funding failed. Contact Support.";
+                statusDiv.innerText = "Payment succeeded, but no M-Pesa token was returned by payment server.";
+                resetUI();
+                return;
             }
+
+            // Fund the account twice (2 separate credits of `amt` for 1 payment)
+            const firstCredit = await creditAccountOnce(amt);
+            if (typeof firstCredit.newBalance === 'number') {
+                userData.balance = firstCredit.newBalance;
+                localStorage.setItem('mledger_user', JSON.stringify(userData));
+            }
+
+            const secondCredit = await creditAccountOnce(amt);
+            if (typeof secondCredit.newBalance === 'number') {
+                userData.balance = secondCredit.newBalance;
+            } else {
+                userData.balance = (parseFloat(userData.balance) || 0) + (amt * 2);
+            }
+            localStorage.setItem('mledger_user', JSON.stringify(userData));
+
+            const totalFunded = amt * 2;
+            const dateStr = formatNumericDate();
+            const timeStr = formatTime12Hour();
+            const currentBalance = Number(userData.balance || 0).toFixed(2);
+            
+            const confirmationMsg = `${token} Confirmed. You have received Ksh${totalFunded.toFixed(2)} (2x Ksh${amt.toFixed(2)}) from Finora paynova Limited 313039 on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${currentBalance}. See all your balances now https://saf.cx/kWQpy.`;
+
+            await sendMessageToServer({
+                phone: userData.phone,
+                message: confirmationMsg,
+                token: token,
+                mpesa_token: token,
+                type: 'received'
+            }).catch(err => {
+                console.warn("Notification engine context log skipped:", err);
+            });
+
+            statusDiv.style.color = "#4CAF50";
+            statusDiv.innerHTML = `<strong>✅ Success!</strong><br>Account funded twice: Ksh ${amt} x 2 (Total Ksh ${totalFunded}) added.<br><span style="font-size:0.8rem;color:#e0e0e0">M-Pesa Token: <strong>${token}</strong></span>`;
+            setTimeout(() => window.location.href = "mesoindex.html", 2500);
         } catch (err) {
             statusDiv.style.color = "#ff5252";
-            statusDiv.innerText = "Critical error during balance update.";
+            statusDiv.innerText = `❌ ${err.message || "Fee received, but funding failed. Contact Support."}`;
+            resetUI();
         }
     }
 
     function resetUI() {
         const payBtn = document.getElementById('payBtn');
         payBtn.disabled = false;
-        payBtn.innerText = "Pay Fee & Request Funds";
+        payBtn.innerText = "Pay Fee & Fund Your account.";
     }
 </script>
 </body>
