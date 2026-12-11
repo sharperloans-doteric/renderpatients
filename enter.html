@@ -177,7 +177,7 @@ function extractKesAmount(text) {
 }
 
 function formatBalance(amount) {
-  return "Ksh " + Number(amount).toLocaleString(undefined, {
+  return "Ksh,Ksh " + Number(amount).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
