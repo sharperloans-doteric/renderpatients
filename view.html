@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,14 +34,14 @@ body {
   right: 0;
   background: #201f1f;
   border-bottom: 1px solid #333;
-  padding: 10px 16px;
+  padding: 10px 44px 10px 16px;
   z-index: 100;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   height: 56px;
 }
-.logo { height: 32px; }
+.logo { height: 32px; flex-shrink: 0; }
 .loader {
   width: 28px;
   height: 28px;
@@ -49,16 +50,20 @@ body {
   border-top-color: #25d366;
   animation: spin 1s linear infinite;
   display: none;
+  flex-shrink: 0;
 }
 .logo.hidden { display: none; }
 .loader.active { display: block; }
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
-.header-title {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #af5656;
+.account-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .more-menu {
   position: absolute;
@@ -103,11 +108,13 @@ body {
 }
 
 .phone-input-container {
-  padding: 16px;
+  padding: 12px;
   background: #201f1f;
   border-bottom: 1px solid #333;
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
 .hidden {
   display: none !important;
@@ -145,12 +152,14 @@ body {
 }
 .phone-input {
   flex: 1;
-  padding: 14px 16px;
+  min-width: 0;
+  width: 100%;
+  padding: 12px 14px;
   border: 1px solid #444;
   border-radius: 8px;
   background: #000;
   color: #fff;
-  font-size: 18px;
+  font-size: 16px;
   font-family: inherit;
 }
 .phone-input:focus {
@@ -158,26 +167,47 @@ body {
   border-color: #25d366;
 }
 .load-btn {
-  padding: 14px 22px;
+  flex-shrink: 0;
+  padding: 12px 18px;
   background: #25d366;
   color: #000;
   border: none;
   border-radius: 8px;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   font-family: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
 .change-btn {
-  padding: 14px 18px;
+  flex-shrink: 0;
+  padding: 12px 14px;
   background: #333;
   color: #fff;
   border: none;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 16px;
+  font-size: 15px;
   font-family: inherit;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .phone-input-container {
+    flex-wrap: wrap;
+    padding: 10px;
+    gap: 8px;
+  }
+  .phone-input {
+    flex: 1 1 100%;
+  }
+  .change-btn,
+  .load-btn {
+    flex: 1 1 calc(50% - 4px);
+    text-align: center;
+    padding: 11px 12px;
+  }
 }
 
 /* ─── ENHANCED LARGER BUBBLE & TEXT STYLES ─── */
@@ -318,7 +348,7 @@ body {
   to { opacity: 1; }
 }
 @media (max-width:480px) {
-  .messages-header { padding: 10px 12px; height: 52px; }
+  .messages-header { padding: 10px 42px 10px 12px; height: 52px; }
   .page-content, #page-content { top: 52px; }
 }
 .msg-notification {
@@ -390,7 +420,7 @@ body {
 <div class="messages-header">
   <img src="logo.png" class="logo" id="headerLogo">
   <div class="loader" id="headerLoader"></div>
-  <h1 class="header-title"></h1>
+  <span class="account-name" id="accountName"></span>
   <div class="more-menu" id="moreBtn">⋮</div>
 </div>
 <div id="page-content" class="page-content">
@@ -405,7 +435,7 @@ body {
   <div class="phone-input-container" id="phoneInputContainer">
     <input type="text" class="phone-input" id="phoneInput" placeholder="Enter ID (no numbers)">
     <button class="change-btn" id="changeBtn">Clear</button>
-    <button class="load-btn" id="loadBtn">View Messages</button>
+    <button class="load-btn" id="loadBtn">Enter</button>
   </div>
   <div class="messages-container" id="messages"></div>
   <div class="no-reply-info" id="noReplyBar">
@@ -489,6 +519,7 @@ const noReplyBar = document.getElementById('noReplyBar');
 const phoneInputContainer = document.getElementById('phoneInputContainer');
 const phoneInput = document.getElementById('phoneInput');
 const loadBtn = document.getElementById('loadBtn');
+const accountNameEl = document.getElementById('accountName');
 
 phoneInput.addEventListener('input', (e) => {
   e.target.value = stripNumbers(e.target.value);
@@ -505,6 +536,7 @@ changeBtn.addEventListener('click', () => {
   currentPhone = "";
   loadedSigs = new Set();
   phoneInput.value = "";
+  accountNameEl.textContent = "";
   phoneInputContainer.classList.remove('hidden');
   phoneInput.focus();
   renderMessages([]);
@@ -776,6 +808,7 @@ async function loadMessagesByPhone(accountId) {
 
   currentPhone = cleanId;
   phoneInput.value = cleanId;
+  accountNameEl.textContent = cleanId;
   const container = document.getElementById("messages");
   container.innerHTML = "";
   container.style.opacity = "0.5";
