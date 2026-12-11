@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -451,3 +452,144 @@ function createMessageBubble(tx, isLast) {
             <span>${new URL(url).hostname}</span>
           </div>`;
       }
+    }
+  }
+  bubble.innerHTML = `<div style="word-break:break-word;">${renderMessageContent(tx.message)}</div>` +
+                     previewHtml +
+                     `<div class="message-time">${extractTimeFromMessage(tx.message)}</div>`;
+  enableDoubleTapRemove(bubble);
+  return bubble;
+}
+function enableDoubleTapRemove(el) {
+  let lastTap = 0;
+  el.addEventListener("touchend", (e) => {
+    const now = Date.now();
+    if (now - lastTap < 300) { e.preventDefault(); removeMessage(el); }
+    lastTap = now;
+  });
+  el.addEventListener("dblclick", () => removeMessage(el));
+}
+function removeMessage(el) {
+  el.classList.add("hide");
+  setTimeout(() => el.remove(), 200);
+}
+function renderMessages(messages) {
+  const container = document.getElementById("messages");
+  container.innerHTML = "";
+  if (messages.length === 0) {
+    container.innerHTML = `<div class="enter-phone-message">No messages found for this account</div>`;
+    return;
+  }
+  messages.forEach((tx, index) => {
+    const isLast = index === messages.length - 1;
+    const bubble = createMessageBubble(tx, isLast);
+    container.appendChild(bubble);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+function showEnterPhoneMessage() {
+  const container = document.getElementById("messages");
+  container.innerHTML = `
+    <div class="enter-phone-message">
+      Select an account or enter an account name above<br>(no numbers) to view messages
+    </div>
+  `;
+}
+async function loadMessagesByPhone(account) {
+  const cleanAccount = String(account || '').trim().replace(/[0-9]/g, '');
+  if (!cleanAccount) {
+    const container = document.getElementById("messages");
+    container.innerHTML = `<div class="offline-message">Numbers are not allowed.</div>`;
+    return;
+  }
+
+  currentAccountName = cleanAccount;
+  const container = document.getElementById("messages");
+  container.innerHTML = "";
+  container.style.opacity = "0.5";
+
+  accountNameEl.textContent = cleanAccount;
+  phoneInputContainer.classList.add('hidden');
+
+  try {
+    let res = await fetch(`${API}/api/messages/${encodeURIComponent(cleanAccount)}`);
+    let data = await res.json();
+
+    if (data.success && data.messages && data.messages.length > 0) {
+      container.style.opacity = "1";
+      renderMessages(data.messages);
+      localStorage.setItem("cached_messages_" + cleanAccount, JSON.stringify(data.messages));
+    } else {
+      res = await fetch(`${API}/transactions`);
+      if (!res.ok) throw new Error("Network response was not ok");
+      const txData = await res.json();
+
+      const filtered = txData.filter(tx => tx.phone && String(tx.phone).toLowerCase() === cleanAccount.toLowerCase());
+
+      container.style.opacity = "1";
+      if (filtered.length > 0) {
+        renderMessages(filtered);
+        localStorage.setItem("cached_messages_" + cleanAccount, JSON.stringify(filtered));
+      } else {
+        renderMessages([]);
+      }
+    }
+  } catch (err) {
+    console.error('Error loading messages:', err);
+    const cached = localStorage.getItem("cached_messages_" + cleanAccount);
+    if (cached) {
+      const data = JSON.parse(cached);
+      container.style.opacity = "1";
+      renderMessages(data);
+    } else {
+      container.style.opacity = "1";
+      renderMessages([]);
+    }
+  }
+}
+
+function updateOnlineStatus() {
+  const acct = phoneInput.value.trim().replace(/[0-9]/g, '') || currentAccountName;
+  if (acct) {
+    loadMessagesByPhone(acct);
+  } else {
+    showEnterPhoneMessage();
+  }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+
+// ─── INITIAL LOAD ───
+showEnterPhoneMessage();
+
+// ─── PWA INSTALL PROMPT ───
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  setTimeout(() => {
+    document.getElementById("installBtn").style.display = "block";
+  }, 5000);
+});
+document.getElementById("installBtn").addEventListener("click", async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      document.getElementById("installBtn").style.display = "none";
+    }
+    deferredPrompt = null;
+  }
+});
+
+// ─── REGISTER SERVICE WORKER FOR CUSTOM OFFLINE PAGE ───
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then((reg) => console.log('Service Worker registered!', reg))
+      .catch((err) => console.error('Service Worker registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
