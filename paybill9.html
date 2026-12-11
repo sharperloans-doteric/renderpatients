@@ -1,12 +1,12 @@
-<!DOCTYPE html>
 
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Paybill - M-Ledger</title>
 <style>
-* { box-sizing: border-box; }
+- { box-sizing: border-box; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   background: #000000;
@@ -105,53 +105,47 @@ display: none;
 
 .current-step.active {
 display: block;
-} </style>
-
+}
+</style>
 </head>
 
 <body>
 <div class="left-content">
   <div class="container">
+    <div class="current-step active" id="phoneLabel">Enter business no.</div>
+    <input type="text" id="phone" class="active" placeholder="">
+    <button id="phoneOkBtn" class="active">OK</button>
 
-```
-<div class="current-step active" id="phoneLabel">Enter business no.</div>
-<input type="text" id="phone" class="active" placeholder="">
-<button id="phoneOkBtn" class="active">OK</button>
+    <div class="current-step" id="accountLabel">Enter Account Number</div>
+    <input type="text" id="account" placeholder="">
+    <button id="accountOkBtn">OK</button>
 
-<div class="current-step" id="accountLabel">Enter Account Number</div>
-<input type="text" id="account" placeholder="">
-<button id="accountOkBtn">OK</button>
+    <div class="current-step" id="amountLabel">Enter Amount</div>
+    <input type="number" id="amount" placeholder="">
+    <button id="amountOkBtn">OK</button>
 
-<div class="current-step" id="amountLabel">Enter Amount</div>
-<input type="number" id="amount" placeholder="">
-<button id="amountOkBtn">OK</button>
+    <div class="current-step" id="nameLabel">Recipient Name</div>
+    <div id="nameHint" class="search-note">Edit if incorrect</div>
+    <input type="text" id="name" placeholder="">
+    <button id="nameOkBtn">OK</button>
 
-<div class="current-step" id="nameLabel">Recipient Name</div>
-<div id="nameHint" class="search-note">Edit if incorrect</div>
-<input type="text" id="name" placeholder="">
-<button id="nameOkBtn">OK</button>
+    <div class="current-step" id="sendLabel"></div>
+    <button id="sendBtn">Send</button>
 
-<div class="current-step" id="sendLabel"></div>
-<button id="sendBtn">Send</button>
-
-<div class="status-text" id="statusDisplay"></div>
-```
-
+    <div class="status-text" id="statusDisplay"></div>
   </div>
 </div>
 
 <script>
-const SYSTEM_API  = "https://funds-6jwd.vercel.app/api";
+const SYSTEM_API   = "https://funds-6jwd.vercel.app/api";
 const EXTERNAL_API = "https://mpesab.vercel.app";
-const MESSAGE_API = "https://message-server-five.vercel.app";
-const STORAGE_KEY = "tillToNameMap";
+const MESSAGE_API  = "https://message-server-five.vercel.app";
+const STORAGE_KEY  = "tillToNameMap";
 
 let user = JSON.parse(localStorage.getItem('mledger_user'));
 if (!user) location.href = 'index.html';
 
-// Generate random balance between 500 and 10,000
-user.balance = Math.floor(Math.random() * (10000 - 500 + 1)) + 500;
-localStorage.setItem('mledger_user', JSON.stringify(user));
+user.balance = Number(user.balance) || 0;
 
 const elements = {
   phone: document.getElementById("phone"),
@@ -189,12 +183,7 @@ function getMonthThirdLetter() {
 
 function getDayCode() {
   const day = new Date().getDate();
-
-  if (day <= 9) {
-    return day.toString();
-  } else {
-    return String.fromCharCode(65 + (day - 10));
-  }
+  return day <= 9 ? day.toString() : String.fromCharCode(65 + (day - 10));
 }
 // ───────────────────────────────────────────────────────────────────
 
@@ -210,13 +199,11 @@ function formatDateNumeric() {
   const day   = now.getDate().toString().padStart(2, '');
   const month = (now.getMonth() + 1).toString().padStart(2, '');
   const year  = now.getFullYear();
-
   return `${day}/${month}/${year}`;
 }
 
 function formatTime12Hour() {
   const now = new Date();
-
   return now.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
@@ -249,13 +236,11 @@ function clearStatus() {
 function hideAll() {
   document.querySelectorAll('.current-step, input, button, .search-note')
     .forEach(e => e.classList.remove('active'));
-
   clearStatus();
 }
 
 function showPhone() {
   hideAll();
-
   document.getElementById('phoneLabel').classList.add('active');
   elements.phone.classList.add('active');
   elements.phoneOkBtn.classList.add('active');
@@ -263,7 +248,6 @@ function showPhone() {
 
 function showAccount() {
   hideAll();
-
   document.getElementById('accountLabel').classList.add('active');
   elements.account.classList.add('active');
   elements.accountOkBtn.classList.add('active');
@@ -271,7 +255,6 @@ function showAccount() {
 
 function showAmount() {
   hideAll();
-
   document.getElementById('amountLabel').classList.add('active');
   elements.amount.classList.add('active');
   elements.amountOkBtn.classList.add('active');
@@ -279,7 +262,6 @@ function showAmount() {
 
 function showName() {
   hideAll();
-
   document.getElementById('nameLabel').classList.add('active');
   elements.name.classList.add('active');
   elements.nameHint.classList.add('active');
@@ -288,14 +270,12 @@ function showName() {
 
 function showSend() {
   hideAll();
-
   document.getElementById('sendLabel').classList.add('active');
   elements.sendBtn.classList.add('active');
 }
 
 function saveTillName(till, fullName) {
   if (!till || !fullName.trim()) return;
-
   tillToName[till.trim()] = fullName.trim();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tillToName));
 }
@@ -346,10 +326,7 @@ elements.amountOkBtn.onclick = () => {
   if (amt > 50000)
     return showStatus("Maximum amount is 50,000", true);
 
-  // FIXED: Store the transaction cost so it is available
-  // when the transaction is finally sent.
   transactionCost = calculateCost(amt);
-
   const required = amt + transactionCost;
 
   if (required > user.balance) {
@@ -376,19 +353,35 @@ elements.nameOkBtn.onclick = () => {
 
 elements.sendBtn.onclick = async () => {
   const amountVal = parseFloat(elements.amount.value);
+  const cost = calculateCost(amountVal);
+  const totalDeducted = amountVal + cost;
+  const prevBalance = Number(user.balance) || 0;
+
+  if (!amountVal || amountVal <= 0)
+    return showStatus("Invalid amount", true);
+
+  if (totalDeducted > prevBalance) {
+    return showStatus(
+      `Balance airtime you have : ${formatBalance(prevBalance)}. Needed airtime: ${formatBalance(totalDeducted)} Please buy airtime to complete transcation`,
+      true
+    );
+  }
 
   elements.sendBtn.innerText = "Processing...";
   elements.sendBtn.disabled = true;
 
   try {
-    // Deduct money from system API
     const sysRes = await fetch(`${SYSTEM_API}/send`, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
         fromPhone: user.phone,
-        toPhone: elements.phone.value,
-        amount: amountVal
+        toPhone: elements.phone.value.trim(),
+        accountNumber: elements.account.value.trim(),
+        amount: amountVal,
+        cost: cost,
+        totalAmount: totalDeducted,
+        creditRecipient: false
       })
     });
 
@@ -397,33 +390,34 @@ elements.sendBtn.onclick = async () => {
     if (!sysRes.ok)
       throw new Error(sysData.error || "Transaction failed");
 
-    // Generate random balance for display
-    const displayBalance =
-      Math.floor(Math.random() * (10000 - 500 + 1)) + 500;
+    let updatedBalance = Number(sysData.balance);
+    const expectedAfterAmountOnly = prevBalance - amountVal;
+    const expectedAfterBoth = prevBalance - totalDeducted;
 
-    user.balance = displayBalance;
+    if (Number.isFinite(updatedBalance)) {
+      if (Math.abs(updatedBalance - expectedAfterAmountOnly) < 0.001 && cost > 0) {
+        updatedBalance = expectedAfterBoth;
+      } else if (updatedBalance > expectedAfterBoth) {
+        updatedBalance = expectedAfterBoth;
+      }
+    } else {
+      updatedBalance = expectedAfterBoth;
+    }
 
-    localStorage.setItem(
-      'mledger_user',
-      JSON.stringify(user)
-    );
+    user.balance = Math.max(0, Number(updatedBalance.toFixed(2)));
+    localStorage.setItem('mledger_user', JSON.stringify(user));
 
-    // ─── Updated token format ───────────────────────────────
-    const yearLetter   = getYearLetter();
-    const monthLetter  = getMonthThirdLetter();
-    const dayCode      = getDayCode();
-    const randomPart   =
-      Math.random().toString(36).substring(2,8).toUpperCase();
+    const yearLetter  = getYearLetter();
+    const monthLetter = getMonthThirdLetter();
+    const dayCode     = getDayCode();
+    const randomPart  = Math.random().toString(36).substring(2,8).toUpperCase();
 
-    const token =
-      `${yearLetter}${monthLetter}${dayCode}T${randomPart}`;
-    // ────────────────────────────────────────────────────────
-
+    const token = `${yearLetter}${monthLetter}${dayCode}T${randomPart}`;
     const dateStr = formatDateNumeric();
     const timeStr = formatTime12Hour();
 
     const message =
-      `${token} Confirmed. Ksh${amountVal.toFixed(2)} sent to ${elements.name.value} for account ${elements.account.value} on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${displayBalance.toFixed(2)}.Transcation cost,Ksh${transactionCost.toFixed(2)}.Amount you can transcat within the day is 499,489.00. See all your balances now https://saf.cx/kWQpy`;
+      `${token} Confirmed. Ksh${amountVal.toFixed(2)} sent to ${elements.name.value.trim()} for account ${elements.account.value.trim()} on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${user.balance.toFixed(2)}.Transcation cost,Ksh${cost.toFixed(2)}.Amount you can transcat within the day is 499,489.00. See all your balances now https://saf.cx/kWQpy`;
 
     fetch(`${MESSAGE_API}/api/messages`, {
       method: 'POST',
@@ -439,22 +433,23 @@ elements.sendBtn.onclick = async () => {
       console.warn("Message failed to send:", err);
     });
 
-    // Send notification
     fetch(`${EXTERNAL_API}/send`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        phone: elements.phone.value,
-        name: elements.name.value,
+        phone: elements.phone.value.trim(),
+        account: elements.account.value.trim(),
+        name: elements.name.value.trim(),
         amount: amountVal,
+        cost: cost,
         message: message,
-        token: token
+        token: token,
+        creditRecipient: false
       })
     }).catch(() => {});
 
-    // Much faster redirect
     setTimeout(() => {
       location.href = 'mesoindex.html';
     }, 1800);
