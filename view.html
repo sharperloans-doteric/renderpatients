@@ -77,13 +77,13 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translate(1cm, -50%);
   z-index: 2;
   font-size: 1.05rem;
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
-  max-width: calc(100vw - 90px);
+  max-width: calc(100vw - 120px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -91,7 +91,7 @@ body {
 .logo-wrap.hidden ~ .account-name {
   position: static;
   transform: none;
-  margin-left: 8px;
+  margin-left: 1cm;
 }
 .more-menu {
   position: absolute;
@@ -642,9 +642,31 @@ function renderMessageContent(text) {
     return `<a href="${full}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa; text-decoration:underline;">${match}</a>`;
   });
 }
+function formatTo12Hour(hourStr, minuteStr) {
+  let h = parseInt(hourStr, 10);
+  const m = minuteStr.padStart(2, '0');
+  const period = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return `${h}:${m} ${period}`;
+}
 function extractTimeFromMessage(message) {
-  const match = message.match(/at (\d{1,2}:\d{2} (?:AM|PM))/i);
-  return match ? match[1] : new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  const text = message || "";
+  const match12 = text.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\s*(AM|PM)\b/i);
+  if (match12) {
+    const parts = match12[1].split(':');
+    let h = parseInt(parts[0], 10);
+    const m = parts[1];
+    const period = match12[2].toUpperCase();
+    if (h === 0) h = 12;
+    else if (h > 12) h = h - 12;
+    return `${h}:${m} ${period}`;
+  }
+  const match24 = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/);
+  if (match24) {
+    return formatTo12Hour(match24[1], match24[2]);
+  }
+  return "";
 }
 function createMessageBubble(tx, isLast) {
   const bubble = document.createElement("div");
@@ -659,9 +681,11 @@ function createMessageBubble(tx, isLast) {
         </div>`;
     }
   }
+  const msgTime = extractTimeFromMessage(tx.message);
+  const timeHtml = msgTime ? `<div class="message-time">${msgTime}</div>` : '';
   bubble.innerHTML = `<div class="message-text" style="word-break:break-word;">${renderMessageContent(tx.message)}</div>` +
                      previewHtml +
-                     `<div class="message-time">${extractTimeFromMessage(tx.message)}</div>`;
+                     timeHtml;
 
   let clickTimer = null;
   bubble.addEventListener('click', (e) => {
