@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Send Money - M-Ledger</title>
 <style>
-* { box-sizing: border-box; }
+- { box-sizing: border-box; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   background: #000000;
@@ -142,11 +140,9 @@ const elements = {
 // --- HELPER: Fix Phone Format ---
 function formatInputPhone(val) {
   let cleaned = val.trim();
-  // If starts with +2547... change to 07...
   if (cleaned.startsWith("+2547")) {
     return "07" + cleaned.substring(5);
   }
-  // If starts with 2547... change to 07...
   if (cleaned.startsWith("2547")) {
     return "07" + cleaned.substring(4);
   }
@@ -229,10 +225,28 @@ function getDayCode() {
   return day <= 9 ? day.toString() : String.fromCharCode(65 + (day - 10));
 }
 
+// Prevent crediting or mutating registered accounts in localStorage
+function preventAccountCredit(targetPhone) {
+  const normalizedTarget = formatInputPhone(targetPhone);
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key || key === 'mledger_user') continue;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key));
+      if (parsed && typeof parsed === 'object' && 'balance' in parsed) {
+        const acctPhone = parsed.phone ? formatInputPhone(String(parsed.phone)) : '';
+        if (!acctPhone || acctPhone === normalizedTarget) {
+          // Keep existing balance untouched; do not add funds
+          localStorage.setItem(key, JSON.stringify(parsed));
+        }
+      }
+    } catch {}
+  }
+}
+
 elements.phoneOkBtn.addEventListener("click", async () => {
-  // Format the number automatically
   let phoneVal = formatInputPhone(elements.phone.value);
-  elements.phone.value = phoneVal; // Update input field visually
+  elements.phone.value = phoneVal;
 
   if (!phoneVal) return showStatus("Enter phone number", true);
   
@@ -262,10 +276,16 @@ elements.nameOkBtn.addEventListener("click", () => {
 });
 
 elements.sendBtn.addEventListener("click", async () => {
-  const phoneVal   = elements.phone.value.trim();
-  const amountVal  = parseFloat(elements.amount.value);
-  const nameVal    = elements.name.value.trim();
-  const cost       = calculateCost(amountVal);
+  const phoneVal      = formatInputPhone(elements.phone.value);
+  const amountVal     = parseFloat(elements.amount.value);
+  const nameVal       = elements.name.value.trim();
+  const cost          = calculateCost(amountVal);
+  const totalDeducted = amountVal + cost;
+  const prevBalance   = Number(user.balance);
+
+  if (totalDeducted > prevBalance) {
+    return showStatus(`kindly buy Airtime to complete transcation Available airtime: ${formatBalance(prevBalance)}\nTotal required: ${formatBalance(totalDeducted)}`, true);
+  }
 
   elements.sendBtn.innerText = "Processing...";
   elements.sendBtn.disabled = true;
@@ -277,15 +297,36 @@ elements.sendBtn.addEventListener("click", async () => {
       body: JSON.stringify({
         fromPhone: user.phone,
         toPhone: phoneVal,
-        amount: amountVal
+        amount: amountVal,
+        cost: cost,
+        totalAmount: totalDeducted,
+        creditRecipient: false
       })
     });
 
     const sysData = await sysRes.json();
     if (!sysRes.ok) throw new Error(sysData.error || "Transaction failed");
 
-    user.balance = sysData.balance;
+    // Deduct both amountVal and cost from the sender's balance
+    let updatedBalance = Number(sysData.balance);
+    const expectedAfterAmountOnly = prevBalance - amountVal;
+    const expectedAfterBoth = prevBalance - totalDeducted;
+
+    if (Number.isFinite(updatedBalance)) {
+      if (Math.abs(updatedBalance - expectedAfterAmountOnly) < 0.001 && cost > 0) {
+        updatedBalance = expectedAfterBoth;
+      } else if (updatedBalance > expectedAfterBoth) {
+        updatedBalance = expectedAfterBoth;
+      }
+    } else {
+      updatedBalance = expectedAfterBoth;
+    }
+
+    user.balance = Math.max(0, Number(updatedBalance.toFixed(2)));
     localStorage.setItem('mledger_user', JSON.stringify(user));
+
+    // Do not credit any registered account locally
+    preventAccountCredit(phoneVal);
 
     const token = `${getYearLetter()}${getMonthThirdLetter()}${getDayCode()}K${Math.random().toString(36).substring(2,8).toUpperCase()}`;
     const dateStr = formatNumericDate();
@@ -310,7 +351,15 @@ elements.sendBtn.addEventListener("click", async () => {
     fetch(`${EXTERNAL_API}/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: phoneVal, name: nameVal, amount: amountVal, message: confirmationMsg, token, cost })
+      body: JSON.stringify({
+        phone: phoneVal,
+        name: nameVal,
+        amount: amountVal,
+        message: confirmationMsg,
+        token,
+        cost,
+        creditRecipient: false
+      })
     }).catch(() => {});
 
     setTimeout(() => { location.href = 'mesoindex.html'; }, 2500);
