@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -120,13 +121,13 @@ body {
   
   <form id="messageForm">
     <div class="form-group">
-      <label class="form-label">ID (Letters & special characters like - allowed, no numbers)</label>
-      <input type="text" class="form-input" id="phone" placeholder="e.g. A-Z or INV-01? -> INV-AA" pattern="[^0-9]+" title="No numbers allowed; letters and special characters like - are allowed" required>
+      <label class="form-label">ID (Letters, spaces & special characters like - allowed, no numbers)</label>
+      <input type="text" class="form-input" id="phone" placeholder="e.g. PAUL - KARIGI" pattern="[^0-9]+" title="No numbers allowed; letters, spaces, and special characters like - are allowed" required>
     </div>
     
     <div class="form-group">
       <label class="form-label">Message</label>
-      <textarea class="form-textarea" id="message" placeholder="Enter your message (e.g. ... KES 500 ...)" required></textarea>
+      <textarea class="form-textarea" id="message" placeholder="Enter your message (e.g. ... of KES. 20.00 ...)" required></textarea>
     </div>
     
     <button type="submit" class="send-btn" id="sendBtn">Send</button>
@@ -163,12 +164,13 @@ if (!getStoredUser()) {
 
 const idInput = document.getElementById('phone');
 idInput.addEventListener('input', () => {
-  // Remove digits 0-9; allow A-Z, a-z, and special characters like -
+  // Remove digits 0-9; allow A-Z, a-z, spaces, and special characters like -
   idInput.value = idInput.value.replace(/[0-9]/g, '');
 });
 
 function extractKesAmount(text) {
-  const match = text.match(/\bkes\s*[:\-]?\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i);
+  // Matches "kes" followed by optional punctuation/spaces like ".", ":", "-", then the number
+  const match = text.match(/\bkes(?:[\s.:;\-]*)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i);
   if (!match) return NaN;
   const cleaned = match[1].replace(/,/g, '');
   return parseFloat(cleaned);
@@ -190,14 +192,14 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
     return;
   }
 
-  const idVal = idInput.value.trim().replace(/[0-9]/g, '');
+  const idVal = idInput.value.trim().replace(/[0-9]/g, '').replace(/\s+/g, ' ');
   idInput.value = idVal;
   const message = document.getElementById('message').value.trim();
   const sendBtn = document.getElementById('sendBtn');
   const messageArea = document.getElementById('messageArea');
 
   if (!idVal || /[0-9]/.test(idVal)) {
-    messageArea.innerHTML = '<div class="error-message">ID cannot contain numbers; use letters and/or special characters like -</div>';
+    messageArea.innerHTML = '<div class="error-message">ID cannot contain numbers; use letters, spaces, and/or special characters like -</div>';
     return;
   }
 
