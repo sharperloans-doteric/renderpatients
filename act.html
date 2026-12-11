@@ -476,10 +476,31 @@
             </li>
         </ul>
     </div>
-
+<div id="lipaModal" class="modal" onclick="closeOnOutsideClick(event, 'lipaModal')">
+        <div class="sub-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="sub-title">🏪 Lipa na M-PESA</div>
+                <button class="close-btn" onclick="toggleModal('lipaModal', false)">×</button>
+            </div>
+            <div class="sub-item" onclick="location.href='paybill9.html'">
+                <div class="sub-icon">📋</div>
+               <span>Paybill </span>
+            </div>
+          
+            <div class="sub-item" onclick="location.href='till.html'">
+                <div class="sub-icon">🏪</div>
+                <span>Till Number</span>
+            </div>
+            <div class="sub-item" onclick="location.href='pochi.html'">
+                <div class="sub-icon">💼</div>
+                <span>Pochi la Biashara</span>
+            </div>
+          
+        </div>
+    </div>
     <!-- Lipa na M-PESA Modal -->
     
-    <div id="lipaModal" class="modal" onclick="closeOnOutsideClick(event, 'lipaModal')">
+    <div id="lipModal" class="modal" onclick="closeOnOutsideClick(event, 'lipModal')">
         <div class="sub-content" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <div class="sub-title">other payments</div>
