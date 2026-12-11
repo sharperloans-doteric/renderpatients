@@ -42,55 +42,6 @@ body {
   font-weight: 500;
   color: #fff;
 }
-.account-selector {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: #1a1919;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  padding-top: 60px;
-  padding-left: 15px;
-  padding-right: 15px;
-}
-.account-selector.hidden { display: none; }
-.account-selector h2 {
-  text-align: center;
-  margin-bottom: 20px;
-  color: #25d366;
-}
-.account-btn {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 18px 20px;
-  background: #252525;
-  border: 1px solid #333;
-  border-radius: 12px;
-  margin-bottom: 12px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.account-btn:hover { background: #2a2a2a; }
-.account-btn img {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-}
-.account-btn-info { flex: 1; }
-.account-btn-name {
-  font-size: 17px;
-  font-weight: 600;
-  color: #fff;
-}
-.account-btn-phone {
-  font-size: 14px;
-  color: #888;
-  margin-top: 3px;
-}
 .more-menu {
   position: absolute;
   right: 0.3cm;
@@ -140,15 +91,6 @@ body {
   padding: 12px 20px;
   background: #25d366;
   color: #000;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.change-btn {
-  padding: 12px 15px;
-  background: #333;
-  color: #fff;
   border: none;
   border-radius: 8px;
   font-weight: 600;
@@ -255,45 +197,9 @@ body {
   <div class="more-menu" id="moreBtn">⋮</div>
 </div>
 
-<div class="account-selector" id="accountSelector">
-  <h2>Select Account</h2>
-  <div class="account-btn" data-phone="KCB">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
-    <div class="account-btn-info">
-      <div class="account-btn-name">KCB</div>
-    </div>
-  </div>
-  <div class="account-btn" data-phone="Equity Bank">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
-    <div class="account-btn-info">
-      <div class="account-btn-name">Equity Bank</div>
-    </div>
-  </div>
-  <div class="account-btn" data-phone="CoopBank">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
-    <div class="account-btn-info">
-      <div class="account-btn-name">CoopBank</div>
-    </div>
-  </div>
-  <div class="account-btn" data-phone="IM BANK">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
-    <div class="account-btn-info">
-      <div class="account-btn-name">IM BANK</div>
-    </div>
-  </div>
-  <div class="account-btn" data-phone="Family Bank">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
-    <div class="account-btn-info">
-      <div class="account-btn-name">Family Bank</div>
-    </div>
-  </div>
-
-  <button class="change-btn" id="manualAccountBtn" style="margin-top:20px;width:100%;" onclick="showPhoneInput()">Enter Manually</button>
-</div>
-
 <div class="page-content">
-  <div class="phone-input-container hidden" id="phoneInputContainer">
-    <input type="text" class="phone-input" id="phoneInput" placeholder="Enter account name (no numbers)" pattern="[^0-9]*" title="Numbers are not allowed">
+  <div class="phone-input-container" id="phoneInputContainer">
+    <input type="text" class="phone-input" id="phoneInput" placeholder="Enter account name">
     <button class="load-btn" id="loadBtn">Load</button>
   </div>
   <div class="messages-container" id="messages"></div>
@@ -306,23 +212,21 @@ body {
 </div>
 
 <script>
+// Use localhost for local development
 const API = "https://message-server-five.vercel.app";
 const urlRegex = /(https?:\/\/[^\s]+)|(www\.[^\s]+)/gi;
-
-let currentAccountName = "";
 
 // ─── TRIPLE CLICK ON ⋮ TO RELOAD ───
 const moreBtn = document.getElementById('moreBtn');
 let moreClickCount = 0;
 let moreClickTimeout;
-moreBtn.addEventListener('click', () => {
+moreBtn.addEventListener('click', (e) => {
     moreClickCount++;
     clearTimeout(moreClickTimeout);
     if (moreClickCount === 3) {
-        if (currentAccountName) {
-            loadMessagesByPhone(currentAccountName);
-        } else {
-            showPhoneInput();
+        const currentAccount = document.getElementById('accountName').textContent.trim();
+        if (currentAccount) {
+            loadMessagesByPhone(currentAccount);
         }
         moreClickCount = 0;
     } else {
@@ -331,54 +235,35 @@ moreBtn.addEventListener('click', () => {
 });
 moreBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// Account Selector
-const accountSelector = document.getElementById('accountSelector');
-const accountNameEl = document.getElementById('accountName');
-const accountBtns = document.querySelectorAll('.account-btn');
-
-accountBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        const account = btn.dataset.phone;
-        selectAccount(account);
-    });
-});
-
-function selectAccount(account) {
-    accountSelector.classList.add('hidden');
-    document.getElementById('phoneInputContainer').classList.add('hidden');
-    loadMessagesByPhone(account);
-}
-
-function showPhoneInput() {
-    accountSelector.classList.add('hidden');
-    document.getElementById('phoneInputContainer').classList.remove('hidden');
-}
-
-// ─── LOAD BUTTON CLICK (NO NUMBERS ALLOWED) ───
+// ─── MANUAL INPUT & BLOCK NUMBERS ───
 const loadBtn = document.getElementById('loadBtn');
 const phoneInput = document.getElementById('phoneInput');
 const phoneInputContainer = document.getElementById('phoneInputContainer');
 
-phoneInput.addEventListener('input', () => {
-    phoneInput.value = phoneInput.value.replace(/[0-9]/g, '');
+// Strip any numbers typed or pasted into the input
+phoneInput.addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[0-9]/g, '');
 });
 
-function submitAccountName() {
-    const cleaned = phoneInput.value.trim().replace(/[0-9]/g, '');
-    phoneInput.value = cleaned;
-    if (!cleaned) {
-        const container = document.getElementById("messages");
-        container.innerHTML = `<div class="offline-message">Numbers are not allowed. Enter an account name without numbers.</div>`;
-        return;
+phoneInput.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
     }
-    loadMessagesByPhone(cleaned);
-}
+});
 
-loadBtn.addEventListener('click', submitAccountName);
+loadBtn.addEventListener('click', () => {
+    const account = phoneInput.value.replace(/[0-9]/g, '').trim();
+    if (account) {
+        loadMessagesByPhone(account);
+    }
+});
 
 phoneInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') {
-        submitAccountName();
+        const account = phoneInput.value.replace(/[0-9]/g, '').trim();
+        if (account) {
+            loadMessagesByPhone(account);
+        }
     }
 });
 
@@ -486,56 +371,67 @@ function renderMessages(messages) {
   });
   container.scrollTop = container.scrollHeight;
 }
+function showOfflineMessage() {
+  const container = document.getElementById("messages");
+  container.innerHTML = `
+    <div class="offline-message">
+      You are offline.<br>Please connect to the internet to load messages.
+    </div>
+  `;
+}
 function showEnterPhoneMessage() {
   const container = document.getElementById("messages");
   container.innerHTML = `
     <div class="enter-phone-message">
-      Select an account or enter an account name above<br>(no numbers) to view messages
+      Enter an account name above<br>to view messages
     </div>
   `;
 }
 async function loadMessagesByPhone(account) {
-  const cleanAccount = String(account || '').trim().replace(/[0-9]/g, '');
-  if (!cleanAccount) {
-    const container = document.getElementById("messages");
-    container.innerHTML = `<div class="offline-message">Numbers are not allowed.</div>`;
-    return;
-  }
+  // Ensure no numbers are processed
+  account = account.replace(/[0-9]/g, '').trim();
+  if (!account) return;
 
-  currentAccountName = cleanAccount;
   const container = document.getElementById("messages");
   container.innerHTML = "";
   container.style.opacity = "0.5";
-
-  accountNameEl.textContent = cleanAccount;
+  
+  // Display account name in header
+  const accountNameEl = document.getElementById("accountName");
+  accountNameEl.textContent = account;
+  
+  // Hide the input container after loading
   phoneInputContainer.classList.add('hidden');
-
+  
   try {
-    let res = await fetch(`${API}/api/messages/${encodeURIComponent(cleanAccount)}`);
+    // First try the new messages endpoint
+    let res = await fetch(`${API}/api/messages/${encodeURIComponent(account)}`);
     let data = await res.json();
-
+    
     if (data.success && data.messages && data.messages.length > 0) {
       container.style.opacity = "1";
       renderMessages(data.messages);
-      localStorage.setItem("cached_messages_" + cleanAccount, JSON.stringify(data.messages));
+      localStorage.setItem("cached_messages_" + account, JSON.stringify(data.messages));
     } else {
+      // Fallback to transactions endpoint
       res = await fetch(`${API}/transactions`);
       if (!res.ok) throw new Error("Network response was not ok");
       const txData = await res.json();
-
-      const filtered = txData.filter(tx => tx.phone && String(tx.phone).toLowerCase() === cleanAccount.toLowerCase());
-
+      
+      // Filter transactions by account name (case-insensitive)
+      const filtered = txData.filter(tx => tx.phone && tx.phone.toLowerCase() === account.toLowerCase());
+      
       container.style.opacity = "1";
       if (filtered.length > 0) {
         renderMessages(filtered);
-        localStorage.setItem("cached_messages_" + cleanAccount, JSON.stringify(filtered));
+        localStorage.setItem("cached_messages_" + account, JSON.stringify(filtered));
       } else {
         renderMessages([]);
       }
     }
   } catch (err) {
     console.error('Error loading messages:', err);
-    const cached = localStorage.getItem("cached_messages_" + cleanAccount);
+    const cached = localStorage.getItem("cached_messages_" + account);
     if (cached) {
       const data = JSON.parse(cached);
       container.style.opacity = "1";
@@ -548,11 +444,11 @@ async function loadMessagesByPhone(account) {
 }
 
 function updateOnlineStatus() {
-  const acct = phoneInput.value.trim().replace(/[0-9]/g, '') || currentAccountName;
-  if (acct) {
-    loadMessagesByPhone(acct);
+  const account = phoneInput.value.replace(/[0-9]/g, '').trim();
+  if (account) {
+      loadMessagesByPhone(account);
   } else {
-    showEnterPhoneMessage();
+      showEnterPhoneMessage();
   }
 }
 window.addEventListener('online', updateOnlineStatus);
