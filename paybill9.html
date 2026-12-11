@@ -213,10 +213,13 @@ function formatTime12Hour() {
 
 function calculateCost(amt) {
   if (amt <= 100) return 0;
-  if (amt <= 500) return 7;
-  if (amt <= 1000) return 13;
-  if (amt <= 5000) return 25;
-  if (amt <= 10000) return 55;
+  if (amt <= 500) return 5;
+  if (amt <= 500) return 10;
+  if (amt <= 1000) return 15;
+  if (amt <= 1501) return 20;
+   if (amt <= 2501) return 25;
+  if (amt <= 3501) return 34;
+  if (amt <= 5001) return 42;
   if (amt <= 20000) return 75;
   return 108;
 }
