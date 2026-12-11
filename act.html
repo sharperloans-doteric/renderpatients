@@ -443,6 +443,7 @@
                 </div>
                 <div class="arrow">›</div>
             </li>
+            
         </ul>
 
         <div class="section-label">Account & Tools</div>
@@ -499,7 +500,27 @@
           
         </div>
     </div>
+    <div id="lipaModal" class="modal" onclick="closeOnOutsideClick(event, 'lipaModal')">
+        <div class="sub-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="sub-title">other payments</div>
+                <button class="close-btn" onclick="toggleModal('lipaModal', false)">×</button>
+            </div>
+            <div class="sub-item" onclick="location.href='enter.html'">
+                <div class="sub-icon">📋</div>
+               <span>enter message here </span>
+            </div>
+          
+            <div class="sub-item" onclick="location.href='view.html'">
+                <div class="sub-icon">🏪</div>
+                <span>view message </span>
+            </div>
+           
+          
+        </div>
+    </div>
 
+    
     <!-- My Account Modal -->
     <div id="accountModal" class="modal" onclick="closeOnOutsideClick(event, 'accountModal')">
         <div class="sub-content" onclick="event.stopPropagation()">
