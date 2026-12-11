@@ -103,8 +103,8 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 10px;
-  padding-bottom: 85px;
-  scroll-padding-bottom: 85px;
+  padding-bottom: 24px;
+  scroll-padding-bottom: 80px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -120,6 +120,9 @@ body {
   width: fit-content;
   animation: slideInUp 0.4s ease both;
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.message-bubble#last-message {
+  margin-bottom: 68px;
 }
 .message-bubble.hide {
   opacity: 0;
