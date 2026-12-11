@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -443,7 +442,15 @@
                 </div>
                 <div class="arrow">›</div>
             </li>
-            
+
+            <li class="menu-item red" onclick="toggleModal('lipModal', true)">
+                <div class="icon-box">💳</div>
+                <div class="item-content">
+                    <div class="item-title">Other Payments</div>
+                    <div class="item-desc">Enter & view payment messages</div>
+                </div>
+                <div class="arrow">›</div>
+            </li>
         </ul>
 
         <div class="section-label">Account & Tools</div>
@@ -476,7 +483,9 @@
             </li>
         </ul>
     </div>
-<div id="lipaModal" class="modal" onclick="closeOnOutsideClick(event, 'lipaModal')">
+
+    <!-- Lipa na M-PESA Modal -->
+    <div id="lipaModal" class="modal" onclick="closeOnOutsideClick(event, 'lipaModal')">
         <div class="sub-content" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <div class="sub-title">🏪 Lipa na M-PESA</div>
@@ -484,9 +493,8 @@
             </div>
             <div class="sub-item" onclick="location.href='paybill9.html'">
                 <div class="sub-icon">📋</div>
-               <span>Paybill </span>
+                <span>Paybill</span>
             </div>
-          
             <div class="sub-item" onclick="location.href='till.html'">
                 <div class="sub-icon">🏪</div>
                 <span>Till Number</span>
@@ -495,34 +503,28 @@
                 <div class="sub-icon">💼</div>
                 <span>Pochi la Biashara</span>
             </div>
-          
         </div>
     </div>
-    <!-- Lipa na M-PESA Modal -->
-    
+
+    <!-- Other Payments Modal -->
     <div id="lipModal" class="modal" onclick="closeOnOutsideClick(event, 'lipModal')">
         <div class="sub-content" onclick="event.stopPropagation()">
             <div class="modal-header">
-                <div class="sub-title">other payments</div>
-                <button class="close-btn" onclick="toggleModal('lipaModal', false)">×</button>
+                <div class="sub-title">💳 Other Payments</div>
+                <button class="close-btn" onclick="toggleModal('lipModal', false)">×</button>
             </div>
             <div class="sub-item" onclick="location.href='enter.html'">
                 <div class="sub-icon">📋</div>
-               <span>enter message here </span>
+                <span>Enter Message Here</span>
             </div>
-          
             <div class="sub-item" onclick="location.href='view.html'">
                 <div class="sub-icon">🏪</div>
-                <span>view message </span>
+                <span>View Message</span>
             </div>
-           
-          
         </div>
     </div>
 
-    
     <!-- My Account Modal -->
-
     <div id="accountModal" class="modal" onclick="closeOnOutsideClick(event, 'accountModal')">
         <div class="sub-content" onclick="event.stopPropagation()">
             <div class="modal-header">
@@ -541,40 +543,6 @@
                 <div class="sub-icon">🏧</div>
                 <span>Withdrawal scan</span>
             </div>
-                   
-            <div class="sub-item" onclick="location.href='me.html'">
-                <div class="sub-icon">📝</div>
-                <span>Message Capture</span>
-            </div>
-            <div class="sub-item" onclick="location.href='mm.html'">
-                <div class="sub-icon">🔄</div>
-                <span>Send and Pochi scan</span>
-            </div>
-            <div class="sub-item" onclick="location.href='ttil.html'">
-                <div class="sub-icon">🔍</div>
-                <span>Till scan M</span>
-            </div>
-        </div>
-    </div>
-    <div id="accountModal" class="modal" onclick="closeOnOutsideClick(event, 'accountModal')">
-        <div class="sub-content" onclick="event.stopPropagation()">
-            <div class="modal-header">
-                <div class="sub-title">👤 My Account</div>
-                <button class="close-btn" onclick="toggleModal('accountModal', false)">×</button>
-            </div>
-            <div class="sub-item" onclick="location.href='tillse.html'">
-                <div class="sub-icon">📡</div>
-                <span>Till scan using Airtel Money</span>
-            </div>
-            <div class="sub-item" onclick="location.href='se.html'">
-                <div class="sub-icon">📤</div>
-                <span>Send scan using Airtel Money</span>
-            </div>
-            <div class="sub-item" onclick="location.href='w.html'">
-                <div class="sub-icon">🏧</div>
-                <span>Withdrawal scan</span>
-            </div>
-                   
             <div class="sub-item" onclick="location.href='me.html'">
                 <div class="sub-icon">📝</div>
                 <span>Message Capture</span>
@@ -602,6 +570,7 @@
     <script>
         function toggleModal(modalId, show) {
             const modal = document.getElementById(modalId);
+            if (!modal) return;
             modal.style.display = show ? 'flex' : 'none';
             document.body.style.overflow = show ? 'hidden' : '';
         }
@@ -612,11 +581,10 @@
             }
         }
 
-        // Close modals with Escape key
+        // Close all modals with Escape key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                toggleModal('lipaModal', false);
-                toggleModal('accountModal', false);
+                ['lipaModal', 'lipModal', 'accountModal'].forEach(id => toggleModal(id, false));
             }
         });
     </script>
