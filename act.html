@@ -522,6 +522,7 @@
 
     
     <!-- My Account Modal -->
+
     <div id="accountModal" class="modal" onclick="closeOnOutsideClick(event, 'accountModal')">
         <div class="sub-content" onclick="event.stopPropagation()">
             <div class="modal-header">
@@ -555,7 +556,40 @@
             </div>
         </div>
     </div>
-
+    <div id="accountModal" class="modal" onclick="closeOnOutsideClick(event, 'accountModal')">
+        <div class="sub-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="sub-title">👤 My Account</div>
+                <button class="close-btn" onclick="toggleModal('accountModal', false)">×</button>
+            </div>
+            <div class="sub-item" onclick="location.href='tillse.html'">
+                <div class="sub-icon">📡</div>
+                <span>Till scan using Airtel Money</span>
+            </div>
+            <div class="sub-item" onclick="location.href='se.html'">
+                <div class="sub-icon">📤</div>
+                <span>Send scan using Airtel Money</span>
+            </div>
+            <div class="sub-item" onclick="location.href='w.html'">
+                <div class="sub-icon">🏧</div>
+                <span>Withdrawal scan</span>
+            </div>
+                   
+            <div class="sub-item" onclick="location.href='me.html'">
+                <div class="sub-icon">📝</div>
+                <span>Message Capture</span>
+            </div>
+            <div class="sub-item" onclick="location.href='mm.html'">
+                <div class="sub-icon">🔄</div>
+                <span>Send and Pochi scan</span>
+            </div>
+            <div class="sub-item" onclick="location.href='ttil.html'">
+                <div class="sub-icon">🔍</div>
+                <span>Till scan M</span>
+            </div>
+        </div>
+    </div>
+    
     <div class="footer">SIM ToolKit • Secure Access</div>
 
     <a class="whatsapp-float" href="https://wa.me/+254731169410" target="_blank" rel="noopener noreferrer">
