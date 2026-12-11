@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -136,9 +137,44 @@ body {
 <script>
 const API = "https://message-server-five.vercel.app";
 
-let user = JSON.parse(localStorage.getItem('mledger_user'));
-if (!user) location.href = 'index.html';
-user.balance = Number(user.balance) || 0;
+function getStoredUser() {
+  try {
+    const raw = localStorage.getItem('mledger_user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      parsed.balance = Number(parsed.balance) || 0;
+      return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function saveUpdatedBalance(updatedUser, newBalance) {
+  const cleanBalance = Math.max(0, Number(Number(newBalance).toFixed(2)));
+  updatedUser.balance = cleanBalance;
+  localStorage.setItem('mledger_user', JSON.stringify(updatedUser));
+
+  // Keep any matching user object in other localStorage keys in sync
+  if (updatedUser.phone) {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || key === 'mledger_user') continue;
+      try {
+        const item = JSON.parse(localStorage.getItem(key));
+        if (item && typeof item === 'object' && item.phone === updatedUser.phone && 'balance' in item) {
+          item.balance = cleanBalance;
+          localStorage.setItem(key, JSON.stringify(item));
+        }
+      } catch (e) {}
+    }
+  }
+  return cleanBalance;
+}
+
+if (!getStoredUser()) {
+  location.href = 'index.html';
+}
 
 const phoneInput = document.getElementById('phone');
 phoneInput.addEventListener('input', () => {
@@ -161,13 +197,19 @@ function formatBalance(amount) {
 
 document.getElementById('messageForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  
+
+  const currentUser = getStoredUser();
+  if (!currentUser) {
+    location.href = 'index.html';
+    return;
+  }
+
   const idVal = phoneInput.value.trim().replace(/[^A-Za-z]/g, '');
   phoneInput.value = idVal;
   const message = document.getElementById('message').value.trim();
   const sendBtn = document.getElementById('sendBtn');
   const messageArea = document.getElementById('messageArea');
-  
+
   if (!idVal || !/^[A-Za-z]+$/.test(idVal)) {
     messageArea.innerHTML = '<div class="error-message">ID must contain only letters A-Z (no numbers)</div>';
     return;
@@ -184,16 +226,16 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
     return;
   }
 
-  const currentBalance = Number(user.balance) || 0;
-  if (amount > currentBalance) {
-    messageArea.innerHTML = `<div class="error-message">Insufficient balance. Available: ${formatBalance(currentBalance)}, Required: ${formatBalance(amount)}</div>`;
+  const prevBalance = Number(currentUser.balance) || 0;
+  if (amount > prevBalance) {
+    messageArea.innerHTML = `<div class="error-message">Insufficient balance. Available: ${formatBalance(prevBalance)}, Required: ${formatBalance(amount)}</div>`;
     return;
   }
-  
+
   sendBtn.disabled = true;
   sendBtn.textContent = 'Sending...';
   messageArea.innerHTML = '';
-  
+
   try {
     const response = await fetch(`${API}/api/messages`, {
       method: 'POST',
@@ -204,16 +246,21 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
         phone: idVal,
         message: message,
         type: 'deducted',
-        amount: amount
+        amount: amount,
+        fromPhone: currentUser.phone || null
       })
     });
-    
+
     const data = await response.json();
-    
-    if (data.success) {
-      user.balance = Math.max(0, Number((currentBalance - amount).toFixed(2)));
-      localStorage.setItem('mledger_user', JSON.stringify(user));
-      messageArea.innerHTML = `<div class="success-message">Message sent! Deducted ${formatBalance(amount)}. New balance: ${formatBalance(user.balance)}</div>`;
+
+    if (response.ok && data.success !== false) {
+      const serverBalance = (typeof data.balance === 'number' || typeof data.newBalance === 'number')
+        ? Number(data.balance ?? data.newBalance)
+        : (prevBalance - amount);
+
+      const finalBalance = saveUpdatedBalance(currentUser, serverBalance);
+
+      messageArea.innerHTML = `<div class="success-message">Message sent! Deducted ${formatBalance(amount)}. New balance: ${formatBalance(finalBalance)}</div>`;
       document.getElementById('messageForm').reset();
     } else {
       messageArea.innerHTML = '<div class="error-message">' + (data.error || 'Failed to send message') + '</div>';
@@ -222,7 +269,7 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
     console.error('Error:', err);
     messageArea.innerHTML = '<div class="error-message">Network error. Make sure server is running.</div>';
   }
-  
+
   sendBtn.disabled = false;
   sendBtn.textContent = 'Send';
 });
