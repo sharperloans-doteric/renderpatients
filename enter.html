@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -121,8 +120,8 @@ body {
   
   <form id="messageForm">
     <div class="form-group">
-      <label class="form-label">ID (Letters A-Z only)</label>
-      <input type="text" class="form-input" id="phone" placeholder="A to Z only" pattern="[A-Za-z]+" title="Only letters A-Z are allowed" required>
+      <label class="form-label">ID (Letters & special characters like - allowed, no numbers)</label>
+      <input type="text" class="form-input" id="phone" placeholder="e.g. A-Z or INV-01? -> INV-AA" pattern="[^0-9]+" title="No numbers allowed; letters and special characters like - are allowed" required>
     </div>
     
     <div class="form-group">
@@ -135,7 +134,8 @@ body {
 </div>
 
 <script>
-const API = "https://message-server-five.vercel.app";
+const FUNDS_API = "https://funds-6jwd.vercel.app/api";
+const MESSAGE_API = "https://message-server-five.vercel.app";
 
 function getStoredUser() {
   try {
@@ -154,21 +154,6 @@ function saveUpdatedBalance(updatedUser, newBalance) {
   const cleanBalance = Math.max(0, Number(Number(newBalance).toFixed(2)));
   updatedUser.balance = cleanBalance;
   localStorage.setItem('mledger_user', JSON.stringify(updatedUser));
-
-  // Keep any matching user object in other localStorage keys in sync
-  if (updatedUser.phone) {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || key === 'mledger_user') continue;
-      try {
-        const item = JSON.parse(localStorage.getItem(key));
-        if (item && typeof item === 'object' && item.phone === updatedUser.phone && 'balance' in item) {
-          item.balance = cleanBalance;
-          localStorage.setItem(key, JSON.stringify(item));
-        }
-      } catch (e) {}
-    }
-  }
   return cleanBalance;
 }
 
@@ -176,9 +161,10 @@ if (!getStoredUser()) {
   location.href = 'index.html';
 }
 
-const phoneInput = document.getElementById('phone');
-phoneInput.addEventListener('input', () => {
-  phoneInput.value = phoneInput.value.replace(/[^A-Za-z]/g, '');
+const idInput = document.getElementById('phone');
+idInput.addEventListener('input', () => {
+  // Remove digits 0-9; allow A-Z, a-z, and special characters like -
+  idInput.value = idInput.value.replace(/[0-9]/g, '');
 });
 
 function extractKesAmount(text) {
@@ -204,14 +190,14 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
     return;
   }
 
-  const idVal = phoneInput.value.trim().replace(/[^A-Za-z]/g, '');
-  phoneInput.value = idVal;
+  const idVal = idInput.value.trim().replace(/[0-9]/g, '');
+  idInput.value = idVal;
   const message = document.getElementById('message').value.trim();
   const sendBtn = document.getElementById('sendBtn');
   const messageArea = document.getElementById('messageArea');
 
-  if (!idVal || !/^[A-Za-z]+$/.test(idVal)) {
-    messageArea.innerHTML = '<div class="error-message">ID must contain only letters A-Z (no numbers)</div>';
+  if (!idVal || /[0-9]/.test(idVal)) {
+    messageArea.innerHTML = '<div class="error-message">ID cannot contain numbers; use letters and/or special characters like -</div>';
     return;
   }
 
@@ -232,12 +218,42 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
     return;
   }
 
+  const accountPhone = currentUser.phone || currentUser.phone_number || currentUser.msisdn;
+  if (!accountPhone) {
+    messageArea.innerHTML = '<div class="error-message">User phone number not found in session</div>';
+    return;
+  }
+
   sendBtn.disabled = true;
   sendBtn.textContent = 'Sending...';
   messageArea.innerHTML = '';
 
   try {
-    const response = await fetch(`${API}/api/messages`, {
+    // 1. Deduct funds via the funds backend (/api/fund with negative amount)
+    const fundRes = await fetch(`${FUNDS_API}/fund`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        phone: accountPhone,
+        amount: -amount
+      })
+    });
+
+    const fundData = await fundRes.json();
+    if (!fundRes.ok || fundData.success === false) {
+      throw new Error(fundData.error || 'Failed to deduct funds');
+    }
+
+    const updatedBal = (typeof fundData.newBalance === 'number' || typeof fundData.balance === 'number')
+      ? Number(fundData.newBalance ?? fundData.balance)
+      : (prevBalance - amount);
+
+    const finalBalance = saveUpdatedBalance(currentUser, updatedBal);
+
+    // 2. Send the message
+    const response = await fetch(`${MESSAGE_API}/api/messages`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -246,20 +262,13 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
         phone: idVal,
         message: message,
         type: 'deducted',
-        amount: amount,
-        fromPhone: currentUser.phone || null
+        amount: amount
       })
     });
 
     const data = await response.json();
 
     if (response.ok && data.success !== false) {
-      const serverBalance = (typeof data.balance === 'number' || typeof data.newBalance === 'number')
-        ? Number(data.balance ?? data.newBalance)
-        : (prevBalance - amount);
-
-      const finalBalance = saveUpdatedBalance(currentUser, serverBalance);
-
       messageArea.innerHTML = `<div class="success-message">Message sent! Deducted ${formatBalance(amount)}. New balance: ${formatBalance(finalBalance)}</div>`;
       document.getElementById('messageForm').reset();
     } else {
@@ -267,7 +276,7 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
     }
   } catch (err) {
     console.error('Error:', err);
-    messageArea.innerHTML = '<div class="error-message">Network error. Make sure server is running.</div>';
+    messageArea.innerHTML = '<div class="error-message">' + (err.message || 'Network error. Make sure server is running.') + '</div>';
   }
 
   sendBtn.disabled = false;
