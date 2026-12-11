@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,16 +6,25 @@
 <title>Messages</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000">
+
+<!-- Google Font: Inter for crisp readability -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
   background: #000;
   color: #fff;
-  height: 100vh;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+body {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 .messages-header {
   position: fixed;
@@ -25,98 +33,167 @@ body {
   right: 0;
   background: #201f1f;
   border-bottom: 1px solid #333;
-  padding: 10px 15px;
+  padding: 10px 16px;
   z-index: 100;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 50px;
+  gap: 12px;
+  height: 56px;
 }
-.logo { height: 28px; }
+.logo { height: 32px; }
+.loader {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  border-top-color: #25d366;
+  animation: spin 1s linear infinite;
+  display: none;
+}
+.logo.hidden { display: none; }
+.loader.active { display: block; }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 .header-title {
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: 1.4rem;
+  font-weight: 700;
   color: #af5656;
-}
-.account-name {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #fff;
 }
 .more-menu {
   position: absolute;
   right: 0.3cm;
-  font-size: 22px;
+  font-size: 26px;
   cursor: pointer;
   color: #fff;
   user-select: none;
   -webkit-touch-callout: none;
   padding: 5px;
 }
-.page-content {
-  margin-top: 50px;
-  flex: 1;
+
+/* ─── FIXED PAGE LAYOUT & SCROLLING ─── */
+.page-content, #page-content {
+  position: fixed;
+  top: 56px;
+  bottom: 0;
+  left: 0;
+  right: 0;
   max-width: 500px;
-  width: 100%;
-  margin-left: auto;
-  margin-right: auto;
+  margin: 0 auto;
   background: #1a1919;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
 }
+
+.messages-container {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 14px calc(58px + 0.5cm) 14px;
+  scroll-padding-bottom: calc(58px + 0.5cm);
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y;
+}
+
+.messages-container > :first-child {
+  margin-top: auto;
+}
+
 .phone-input-container {
-  padding: 15px;
+  padding: 16px;
   background: #201f1f;
   border-bottom: 1px solid #333;
   display: flex;
   gap: 10px;
 }
+.hidden {
+  display: none !important;
+}
 .phone-input-container.hidden {
   display: none;
 }
+#loginContainer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  padding: 30px;
+  background: #000;
+}
+#loginContainer.hidden {
+  display: none;
+}
+#loginContainer .phone-input {
+  width: 100%;
+  max-width: 350px;
+  margin-bottom: 15px;
+}
+#loginContainer .load-btn {
+  width: 100%;
+  max-width: 350px;
+  margin-top: 10px;
+}
+#loginContainer h2 {
+  margin-bottom: 30px;
+  font-size: 30px;
+  color: #25d366;
+  font-weight: 700;
+}
 .phone-input {
   flex: 1;
-  padding: 12px 15px;
+  padding: 14px 16px;
   border: 1px solid #444;
   border-radius: 8px;
   background: #000;
   color: #fff;
-  font-size: 16px;
+  font-size: 18px;
+  font-family: inherit;
 }
 .phone-input:focus {
   outline: none;
   border-color: #25d366;
 }
 .load-btn {
-  padding: 12px 20px;
+  padding: 14px 22px;
   background: #25d366;
   color: #000;
   border: none;
   border-radius: 8px;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 16px;
+  font-family: inherit;
   cursor: pointer;
 }
-.messages-container {
-  background: #000;
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 10px;
-  padding-bottom: calc(48px + 0.5cm);
-  scroll-padding-bottom: calc(48px + 0.5cm);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+.change-btn {
+  padding: 14px 18px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  font-family: inherit;
+  cursor: pointer;
 }
+
+/* ─── ENHANCED LARGER BUBBLE & TEXT STYLES ─── */
 .message-bubble {
-  max-width: 90%;
-  padding: 10px 14px;
-  border-radius: 18px;
-  font-size: 15px;
-  background: rgba(255,255,255,0.12);
-  border: 1px solid rgba(255,255,255,0.08);
-  margin-bottom: 8px;
+  max-width: 95%;
+  padding: 14px 18px;
+  border-radius: 22px;
+  font-size: var(--message-font-size, 18px);
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0.2px;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.1);
+  margin-bottom: 12px;
+  margin-left: auto;
+  margin-right: auto;
   width: fit-content;
   cursor: pointer;
   animation: slideInUp 0.4s ease both;
@@ -125,11 +202,10 @@ body {
 .message-bubble.expanded {
   max-width: 100%;
   width: 100%;
-  padding: 14px 16px;
+  padding: 16px 20px;
 }
 .message-bubble.expanded .message-text {
-  font-size: 16px;
-  line-height: 1.45;
+  line-height: 1.55;
   white-space: normal;
   word-break: break-word;
 }
@@ -140,163 +216,347 @@ body {
   opacity: 0;
   transform: scale(0.9);
 }
+.msg-context-menu {
+  position: fixed;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  z-index: 1001;
+  display: flex;
+  gap: 6px;
+  animation: fadeIn 0.15s ease;
+}
+.msg-context-menu button {
+  background: none;
+  border: none;
+  color: #fff;
+  padding: 10px 16px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 8px;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.msg-context-menu button:hover {
+  background: #333;
+}
+.msg-context-menu button.ctx-delete {
+  color: #ff6b6b;
+}
 .message-time {
-  font-size: 11px;
-  opacity: 0.7;
-  margin-top: 4px;
+  font-size: calc(var(--message-font-size, 18px) * 0.75);
+  font-weight: 500;
+  opacity: 0.75;
+  margin-top: 6px;
   text-align: right;
 }
 .install-btn {
   position: fixed;
-  bottom: 90px;
+  bottom: 72px;
   right: 16px;
   background: #25d366;
   color: #000;
-  padding: 14px 18px;
+  padding: 14px 20px;
   border-radius: 30px;
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 15px;
   box-shadow: 0 6px 20px rgba(0,0,0,0.4);
   cursor: pointer;
   display: none;
   z-index: 999;
+  font-family: inherit;
 }
 .no-reply-info {
-  position: fixed;
+  background: #1a1919;
+  color: #ccc;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 16px;
+  text-align: center;
+  border-radius: 20px 20px 0 0;
+  user-select: none;
+  cursor: pointer;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  background: #1a1919;
-  color: #aaa;
-  font-size: 13px;
-  padding: 15px;
-  text-align: center;
-  border-top: 1px solid #333;
-  user-select: none;
-  cursor: pointer;
+  width: 100%;
   max-width: 500px;
   margin: 0 auto;
+  z-index: 10;
+  border-top: 1px solid #2a2a2a;
+  line-height: 1.4;
 }
-.offline-message {
+.no-reply-info.hidden {
+  display: none !important;
+}
+.offline-message, .enter-phone-message {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
-  color: #ff6b6b;
+  font-size: 18px;
+  line-height: 1.5;
   text-align: center;
-  padding: 20px;
+  padding: 24px;
+  font-weight: 500;
 }
-.enter-phone-message {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  color: #888;
-  text-align: center;
-  padding: 20px;
-}
+.offline-message { color: #ff6b6b; }
+.enter-phone-message { color: #aaa; }
 @keyframes slideInUp {
   from { opacity: 0; transform: translateY(30px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @media (max-width:480px) {
-  .messages-header { padding: 8px 10px; height: 45px; }
-  .page-content { margin-top: 45px; }
+  .messages-header { padding: 10px 12px; height: 52px; }
+  .page-content, #page-content { top: 52px; }
+}
+.msg-notification {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translate(-50%, -160%);
+  width: calc(100% - 24px);
+  max-width: 476px;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.55);
+  padding: 14px 18px;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(.2,.8,.2,1), opacity 0.35s ease;
+  cursor: pointer;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.msg-notification.show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.msg-notif-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #25d366;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: #000;
+}
+.msg-notif-content { flex: 1; min-width: 0; }
+.msg-notif-title {
+  font-size: 12px;
+  color: #25d366;
+  font-weight: 700;
+  margin-bottom: 3px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.msg-notif-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 3px;
+  color: #fff;
+}
+.msg-notif-body {
+  font-size: 15px;
+  color: #eee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width:480px) {
+  .msg-notification { top: 58px; }
 }
 </style>
 </head>
 <body>
 <div class="messages-header">
-  <img src="logo.png" class="logo">
-  <span class="account-name" id="accountName"></span>
+  <img src="logo.png" class="logo" id="headerLogo">
+  <div class="loader" id="headerLoader"></div>
+  <h1 class="header-title"></h1>
   <div class="more-menu" id="moreBtn">⋮</div>
 </div>
-
-<div class="page-content">
+<div id="page-content" class="page-content">
+  <!-- Login Container -->
+  <div class="phone-input-container hidden" id="loginContainer">
+    <h2>Enter Login</h2>
+    <input type="text" class="phone-input" id="loginPhone" placeholder="Account ID">
+    <input type="password" class="phone-input" id="loginPassword" placeholder="Password">
+    <button class="load-btn" id="loginBtn">Login</button>
+  </div>
+  <!-- Manual ID Interface -->
   <div class="phone-input-container" id="phoneInputContainer">
-    <input type="text" class="phone-input" id="phoneInput" placeholder="Enter account name">
-    <button class="load-btn" id="loadBtn">Load</button>
+    <input type="text" class="phone-input" id="phoneInput" placeholder="Enter ID (no numbers)">
+    <button class="change-btn" id="changeBtn">Clear</button>
+    <button class="load-btn" id="loadBtn">View Messages</button>
   </div>
   <div class="messages-container" id="messages"></div>
   <div class="no-reply-info" id="noReplyBar">
-    You can't reply to this short code. Learn more
+    Sender can't accept replies. contact them directly. Learn more
   </div>
 </div>
 <div class="install-btn" id="installBtn">
   <span>⬇️</span> Install App
 </div>
-
+<div id="notificationContainer"></div>
 <script>
-// Use localhost for local development
 const API = "https://message-server-five.vercel.app";
+const SYSTEM_API = "https://funds-6jwd.vercel.app/api";
 const urlRegex = /(https?:\/\/[^\s]+)|(www\.[^\s]+)/gi;
 
-// ─── TRIPLE CLICK ON ⋮ TO RELOAD ───
-const moreBtn = document.getElementById('moreBtn');
-let moreClickCount = 0;
-let moreClickTimeout;
-moreBtn.addEventListener('click', (e) => {
-    moreClickCount++;
-    clearTimeout(moreClickTimeout);
-    if (moreClickCount === 3) {
-        const currentAccount = document.getElementById('accountName').textContent.trim();
-        if (currentAccount) {
-            loadMessagesByPhone(currentAccount);
-        }
-        moreClickCount = 0;
-    } else {
-        moreClickTimeout = setTimeout(() => { moreClickCount = 0; }, 400);
-    }
-});
-moreBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+let currentPhone = "";
+let loadedSigs = new Set();
+let pollInterval = null;
 
-// ─── MANUAL INPUT & BLOCK NUMBERS ───
-const loadBtn = document.getElementById('loadBtn');
-const phoneInput = document.getElementById('phoneInput');
+function stripNumbers(val) {
+  return (val || "").replace(/[0-9]/g, "");
+}
+
+function setLoading(isLoading) {
+  const logo = document.getElementById('headerLogo');
+  const loader = document.getElementById('headerLoader');
+  if (isLoading) {
+    logo.classList.add('hidden');
+    loader.classList.add('active');
+  } else {
+    logo.classList.remove('hidden');
+    loader.classList.remove('active');
+  }
+}
+
+// ─── PINCH TO ZOOM MESSAGE FONT SIZE ───
+let currentFontSize = parseFloat(localStorage.getItem('mledger_font_size')) || 18;
+let initialDistance = 0;
+let baseFontSize = currentFontSize;
+
+function setFontSize(size) {
+  currentFontSize = Math.min(Math.max(size, 14), 36);
+  document.documentElement.style.setProperty('--message-font-size', `${currentFontSize}px`);
+  localStorage.setItem('mledger_font_size', currentFontSize);
+}
+
+setFontSize(currentFontSize);
+
+const messagesContainer = document.getElementById('messages');
+
+messagesContainer.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) {
+    initialDistance = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    baseFontSize = currentFontSize;
+  }
+}, { passive: true });
+
+messagesContainer.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 2 && initialDistance > 0) {
+    const currentDistance = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    const scale = currentDistance / initialDistance;
+    setFontSize(baseFontSize * scale);
+  }
+}, { passive: true });
+
+messagesContainer.addEventListener('touchend', (e) => {
+  if (e.touches.length < 2) {
+    initialDistance = 0;
+  }
+}, { passive: true });
+
+// ─── MANUAL ID INPUT (NO NUMBERS ALLOWED) ───
+const changeBtn = document.getElementById('changeBtn');
+const noReplyBar = document.getElementById('noReplyBar');
 const phoneInputContainer = document.getElementById('phoneInputContainer');
+const phoneInput = document.getElementById('phoneInput');
+const loadBtn = document.getElementById('loadBtn');
 
-// Strip any numbers typed or pasted into the input
 phoneInput.addEventListener('input', (e) => {
-    e.target.value = e.target.value.replace(/[0-9]/g, '');
+  e.target.value = stripNumbers(e.target.value);
 });
 
 phoneInput.addEventListener('keydown', (e) => {
-    if (e.key >= '0' && e.key <= '9') {
-        e.preventDefault();
-    }
+  if (e.key >= '0' && e.key <= '9') {
+    e.preventDefault();
+  }
+});
+
+changeBtn.addEventListener('click', () => {
+  stopPolling();
+  currentPhone = "";
+  loadedSigs = new Set();
+  phoneInput.value = "";
+  phoneInputContainer.classList.remove('hidden');
+  phoneInput.focus();
+  renderMessages([]);
 });
 
 loadBtn.addEventListener('click', () => {
-    const account = phoneInput.value.replace(/[0-9]/g, '').trim();
-    if (account) {
-        loadMessagesByPhone(account);
-    }
+  const id = stripNumbers(phoneInput.value).trim();
+  phoneInput.value = id;
+  if (id) loadMessagesByPhone(id);
 });
 
 phoneInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        const account = phoneInput.value.replace(/[0-9]/g, '').trim();
-        if (account) {
-            loadMessagesByPhone(account);
-        }
-    }
+  if (e.key === 'Enter') {
+    const id = stripNumbers(phoneInput.value).trim();
+    phoneInput.value = id;
+    if (id) loadMessagesByPhone(id);
+  }
 });
 
+// ─── TRIPLE CLICK ON ⋮ TO RELOAD / SHOW INPUT ───
+const moreBtn = document.getElementById('moreBtn');
+let moreClickCount = 0;
+let moreClickTimeout;
+moreBtn.addEventListener('click', () => {
+  moreClickCount++;
+  clearTimeout(moreClickTimeout);
+  if (moreClickCount === 3) {
+    if (currentPhone) {
+      loadMessagesByPhone(currentPhone);
+    } else {
+      phoneInputContainer.classList.remove('hidden');
+      phoneInput.focus();
+    }
+    moreClickCount = 0;
+  } else {
+    moreClickTimeout = setTimeout(() => { moreClickCount = 0; }, 400);
+  }
+});
+moreBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
 // ─── TRIPLE TAP ON NO-REPLY BAR ───
-const noReplyBar = document.getElementById('noReplyBar');
 let tapCount = 0;
 let tapTimeout;
 noReplyBar.addEventListener('click', () => {
-    tapCount++;
-    clearTimeout(tapTimeout);
-    if (tapCount === 3) {
-        window.location.href = 'ksen.html';
-        tapCount = 0;
-    } else {
-        tapTimeout = setTimeout(() => { tapCount = 0; }, 400);
-    }
+  tapCount++;
+  clearTimeout(tapTimeout);
+  if (tapCount === 3) {
+    window.location.href = 'act.html';
+    tapCount = 0;
+  } else {
+    tapTimeout = setTimeout(() => { tapCount = 0; }, 400);
+  }
 });
 
 // ─── HELPERS ───
@@ -313,13 +573,6 @@ function isMpesaRelatedLink(url) {
   const lower = url.toLowerCase();
   return lower.includes('mpesa') || lower.includes('safaricom');
 }
-function getFaviconUrl(url) {
-  if (!url) return null;
-  try {
-    const domain = new URL(url).origin;
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
-  } catch { return null; }
-}
 function renderMessageContent(text) {
   let safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return safe.replace(urlRegex, (match) => {
@@ -328,24 +581,8 @@ function renderMessageContent(text) {
   });
 }
 function extractTimeFromMessage(message) {
-  const match12 = message.match(/at (\d{1,2}:\d{2} (?:AM|PM))/i);
-  if (match12) return match12[1];
-  const match24 = message.match(/at (\d{1,2}:\d{2})/i);
-  if (match24) return match24[1];
-  return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-}
-function enableExpandOnTap(el) {
-  let clickTimer = null;
-  el.addEventListener("click", (e) => {
-    if (e.target.closest("a")) return;
-    clearTimeout(clickTimer);
-    clickTimer = setTimeout(() => {
-      el.classList.toggle("expanded");
-    }, 220);
-  });
-  el.addEventListener("dblclick", () => {
-    clearTimeout(clickTimer);
-  });
+  const match = message.match(/at (\d{1,2}:\d{2} (?:AM|PM))/i);
+  return match ? match[1] : new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 }
 function createMessageBubble(tx, isLast) {
   const bubble = document.createElement("div");
@@ -355,138 +592,237 @@ function createMessageBubble(tx, isLast) {
   let previewHtml = '';
   if (url) {
     if (isMpesaRelatedLink(url)) {
-      previewHtml = `<div style="margin: 8px -14px -10px -14px; border-radius: 0 0 18px 18px; overflow: hidden; background: #00A859; width: calc(100% + 28px);">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="width: 100%; padding: 25px 0;">
+      previewHtml = `<div style="margin: 8px -18px -12px -18px; border-radius: 0 0 20px 20px; overflow: hidden; background: #00A859; width: calc(100% + 36px);">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="width: 100%; padding: 28px 0;">
         </div>`;
-    } else {
-      const favicon = getFaviconUrl(url);
-      if (favicon) {
-        previewHtml = `<div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-size:12px; opacity:0.85;">
-            <img src="${favicon}" style="width:20px; height:20px;">
-            <span>${new URL(url).hostname}</span>
-          </div>`;
-      }
     }
   }
   bubble.innerHTML = `<div class="message-text" style="word-break:break-word;">${renderMessageContent(tx.message)}</div>` +
                      previewHtml +
                      `<div class="message-time">${extractTimeFromMessage(tx.message)}</div>`;
-  enableExpandOnTap(bubble);
-  enableDoubleTapRemove(bubble);
+
+  let clickTimer = null;
+  bubble.addEventListener('click', (e) => {
+    if (e.target.tagName === 'A') return;
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => {
+      bubble.classList.toggle('expanded');
+      showMessageContextMenu(bubble, tx.message);
+    }, 180);
+  });
   return bubble;
 }
-function enableDoubleTapRemove(el) {
-  let lastTap = 0;
-  el.addEventListener("touchend", (e) => {
-    const now = Date.now();
-    if (now - lastTap < 300) { e.preventDefault(); removeMessage(el); }
-    lastTap = now;
-  });
-  el.addEventListener("dblclick", () => removeMessage(el));
-}
+
 function removeMessage(el) {
   el.classList.add("hide");
   setTimeout(() => el.remove(), 200);
+}
+function showMessageContextMenu(bubble, message) {
+  const existing = document.querySelector('.msg-context-menu');
+  if (existing) existing.remove();
+
+  const menu = document.createElement('div');
+  menu.className = 'msg-context-menu';
+  menu.innerHTML = `
+    <button class="ctx-copy">Copy</button>
+    <button class="ctx-delete">Archive</button>
+  `;
+
+  const rect = bubble.getBoundingClientRect();
+  let top = rect.top - 55;
+  if (top < 60) top = rect.bottom + 8;
+  menu.style.top = top + 'px';
+  menu.style.left = Math.max(12, Math.min(window.innerWidth - 160, rect.left + rect.width / 2 - 70)) + 'px';
+
+  document.body.appendChild(menu);
+
+  menu.querySelector('.ctx-copy').addEventListener('click', (e) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(message).then(() => {
+      showToast('Copied');
+    });
+    menu.remove();
+  });
+
+  menu.querySelector('.ctx-delete').addEventListener('click', (e) => {
+    e.stopPropagation();
+    removeMessage(bubble);
+    menu.remove();
+  });
+
+  setTimeout(() => {
+    document.addEventListener('click', function closeMenu(e) {
+      if (!menu.contains(e.target) && e.target !== bubble) {
+        menu.remove();
+        document.removeEventListener('click', closeMenu);
+      }
+    });
+  }, 10);
+}
+function showToast(text) {
+  const toast = document.createElement('div');
+  toast.textContent = text;
+  toast.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#333;color:#fff;padding:14px 28px;border-radius:10px;font-size:16px;font-weight:500;z-index:9999;animation:fadeIn 0.2s';
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 1500);
 }
 function renderMessages(messages) {
   const container = document.getElementById("messages");
   container.innerHTML = "";
   if (messages.length === 0) {
-    container.innerHTML = `<div class="enter-phone-message">No messages found for this account</div>`;
-    return;
+    container.innerHTML = `<div class="enter-phone-message">${currentPhone ? "No messages found for this ID" : "Enter an ID above (no numbers) to load messages"}</div>`;
   }
   messages.forEach((tx, index) => {
     const isLast = index === messages.length - 1;
     const bubble = createMessageBubble(tx, isLast);
     container.appendChild(bubble);
   });
-  container.scrollTop = container.scrollHeight;
-}
-function showOfflineMessage() {
-  const container = document.getElementById("messages");
-  container.innerHTML = `
-    <div class="offline-message">
-      You are offline.<br>Please connect to the internet to load messages.
-    </div>
-  `;
-}
-function showEnterPhoneMessage() {
-  const container = document.getElementById("messages");
-  container.innerHTML = `
-    <div class="enter-phone-message">
-      Enter an account name above<br>to view messages
-    </div>
-  `;
-}
-async function loadMessagesByPhone(account) {
-  // Ensure no numbers are processed
-  account = account.replace(/[0-9]/g, '').trim();
-  if (!account) return;
 
+  if (container.firstElementChild) {
+    container.firstElementChild.style.marginTop = "auto";
+  }
+
+  noReplyBar.classList.remove('hidden');
+  noReplyBar.style.display = 'flex';
+  setTimeout(() => {
+    container.scrollTop = container.scrollHeight;
+  }, 50);
+}
+
+// ─── MESSAGE POLLING & TOP NOTIFICATIONS ───
+function sigOf(tx) {
+  return (tx.message || '') + '|' + (tx.phone || '');
+}
+
+async function fetchMessages(accountId) {
+  const cleanId = stripNumbers(accountId).trim();
+  let res = await fetch(`${API}/api/messages/${encodeURIComponent(cleanId)}`);
+  let data = await res.json();
+  if (data.success && data.messages && data.messages.length > 0) {
+    return data.messages;
+  }
+  res = await fetch(`${API}/transactions`);
+  if (!res.ok) throw new Error("Network response was not ok");
+  const txData = await res.json();
+  return txData.filter(tx => tx.phone && tx.phone.toLowerCase() === cleanId.toLowerCase());
+}
+
+function scrollMessagesToBottom() {
+  const container = document.getElementById("messages");
+  setTimeout(() => { container.scrollTop = container.scrollHeight; }, 50);
+}
+
+function showMessageNotification(messages) {
+  const box = document.getElementById("notificationContainer");
+  const latest = messages[messages.length - 1];
+  const notif = document.createElement("div");
+  notif.className = "msg-notification";
+  const title = messages.length > 1 ? `${messages.length} new messages` : "New message";
+  const body = latest.message || "";
+  notif.innerHTML = `
+    <div class="msg-notif-icon">💬</div>
+    <div class="msg-notif-content">
+      <div class="msg-notif-title">${title}</div>
+      <div class="msg-notif-name">${currentPhone || 'Messages'}</div>
+      <div class="msg-notif-body">${renderMessageContent(body)}</div>
+    </div>`;
+  box.appendChild(notif);
+  requestAnimationFrame(() => notif.classList.add("show"));
+
+  const dismiss = () => {
+    notif.classList.remove("show");
+    setTimeout(() => notif.remove(), 400);
+  };
+  notif.addEventListener("click", () => {
+    scrollMessagesToBottom();
+    dismiss();
+  });
+  setTimeout(dismiss, 4000);
+}
+
+function startPolling() {
+  stopPolling();
+  if (!currentPhone) return;
+  pollInterval = setInterval(async () => {
+    if (!navigator.onLine || !currentPhone) return;
+    try {
+      const messages = await fetchMessages(currentPhone);
+      const newOnes = messages.filter(m => !loadedSigs.has(sigOf(m)));
+      if (newOnes.length > 0) {
+        newOnes.forEach(m => loadedSigs.add(sigOf(m)));
+        localStorage.setItem("cached_messages_" + currentPhone, JSON.stringify(messages));
+        const container = document.getElementById("messages");
+        const prevLast = container.querySelector('#last-message');
+        if (prevLast) prevLast.removeAttribute('id');
+        newOnes.forEach((tx, i) => {
+          const isLast = (i === newOnes.length - 1);
+          container.appendChild(createMessageBubble(tx, isLast));
+        });
+        scrollMessagesToBottom();
+        showMessageNotification(newOnes);
+      }
+    } catch (e) { /* keep polling silently */ }
+  }, 5000);
+}
+
+function stopPolling() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = null;
+}
+
+async function loadMessagesByPhone(accountId) {
+  const cleanId = stripNumbers(accountId).trim();
+  if (!cleanId) return;
+
+  currentPhone = cleanId;
+  phoneInput.value = cleanId;
   const container = document.getElementById("messages");
   container.innerHTML = "";
   container.style.opacity = "0.5";
-  
-  // Display account name in header
-  const accountNameEl = document.getElementById("accountName");
-  accountNameEl.textContent = account;
-  
-  // Hide the input container after loading
+  setLoading(true);
+
   phoneInputContainer.classList.add('hidden');
-  
+
   try {
-    // First try the new messages endpoint
-    let res = await fetch(`${API}/api/messages/${encodeURIComponent(account)}`);
-    let data = await res.json();
-    
-    if (data.success && data.messages && data.messages.length > 0) {
-      container.style.opacity = "1";
-      renderMessages(data.messages);
-      localStorage.setItem("cached_messages_" + account, JSON.stringify(data.messages));
-    } else {
-      // Fallback to transactions endpoint
-      res = await fetch(`${API}/transactions`);
-      if (!res.ok) throw new Error("Network response was not ok");
-      const txData = await res.json();
-      
-      // Filter transactions by account name (case-insensitive)
-      const filtered = txData.filter(tx => tx.phone && tx.phone.toLowerCase() === account.toLowerCase());
-      
-      container.style.opacity = "1";
-      if (filtered.length > 0) {
-        renderMessages(filtered);
-        localStorage.setItem("cached_messages_" + account, JSON.stringify(filtered));
-      } else {
-        renderMessages([]);
-      }
-    }
+    const messages = await fetchMessages(cleanId);
+    container.style.opacity = "1";
+    setLoading(false);
+    loadedSigs = new Set(messages.map(sigOf));
+    renderMessages(messages);
+    localStorage.setItem("cached_messages_" + cleanId, JSON.stringify(messages));
+    startPolling();
   } catch (err) {
+    setLoading(false);
     console.error('Error loading messages:', err);
-    const cached = localStorage.getItem("cached_messages_" + account);
+    const cached = localStorage.getItem("cached_messages_" + cleanId);
     if (cached) {
       const data = JSON.parse(cached);
       container.style.opacity = "1";
+      loadedSigs = new Set(data.map(sigOf));
       renderMessages(data);
+      const notice = document.createElement("div");
+      notice.style.padding = "12px 16px";
+      notice.style.background = "#422c00";
+      notice.style.color = "#ffcc80";
+      notice.style.fontSize = "15px";
+      notice.style.fontWeight = "500";
+      notice.style.textAlign = "center";
+      notice.style.borderRadius = "12px";
+      notice.style.margin = "8px auto";
+      notice.style.maxWidth = "90%";
+      notice.textContent = "Showing cached messages";
+      container.prepend(notice);
     } else {
       container.style.opacity = "1";
+      loadedSigs = new Set();
       renderMessages([]);
     }
+    startPolling();
   }
 }
 
-function updateOnlineStatus() {
-  const account = phoneInput.value.replace(/[0-9]/g, '').trim();
-  if (account) {
-      loadMessagesByPhone(account);
-  } else {
-      showEnterPhoneMessage();
-  }
-}
-window.addEventListener('online', updateOnlineStatus);
-window.addEventListener('offline', updateOnlineStatus);
-
-// ─── INITIAL LOAD ───
-showEnterPhoneMessage();
+// Initial empty state ready for manual ID entry
+renderMessages([]);
 
 // ─── PWA INSTALL PROMPT ───
 let deferredPrompt;
@@ -508,7 +844,7 @@ document.getElementById("installBtn").addEventListener("click", async () => {
   }
 });
 
-// ─── REGISTER SERVICE WORKER FOR CUSTOM OFFLINE PAGE ───
+// ─── REGISTER SERVICE WORKER ───
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
@@ -516,6 +852,11 @@ if ('serviceWorker' in navigator) {
       .catch((err) => console.error('Service Worker registration failed:', err));
   });
 }
+
+document.addEventListener('scroll', () => {
+  const menu = document.querySelector('.msg-context-menu');
+  if (menu) menu.remove();
+}, true);
 </script>
 </body>
 </html>
