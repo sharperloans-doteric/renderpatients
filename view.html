@@ -103,17 +103,11 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 10px;
-  padding-bottom: 24px;
-  scroll-padding-bottom: 90px;
+  padding-bottom: calc(48px + 0.5cm);
+  scroll-padding-bottom: calc(48px + 0.5cm);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-}
-.messages-container::after {
-  content: "";
-  display: block;
-  height: 75px;
-  flex-shrink: 0;
 }
 .message-bubble {
   max-width: 90%;
@@ -124,11 +118,23 @@ body {
   border: 1px solid rgba(255,255,255,0.08);
   margin-bottom: 8px;
   width: fit-content;
+  cursor: pointer;
   animation: slideInUp 0.4s ease both;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease, max-width 0.25s ease, padding 0.25s ease;
+}
+.message-bubble.expanded {
+  max-width: 100%;
+  width: 100%;
+  padding: 14px 16px;
+}
+.message-bubble.expanded .message-text {
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: normal;
+  word-break: break-word;
 }
 .message-bubble#last-message {
-  margin-bottom: 90px;
+  margin-bottom: 0.5cm;
 }
 .message-bubble.hide {
   opacity: 0;
@@ -328,6 +334,19 @@ function extractTimeFromMessage(message) {
   if (match24) return match24[1];
   return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 }
+function enableExpandOnTap(el) {
+  let clickTimer = null;
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => {
+      el.classList.toggle("expanded");
+    }, 220);
+  });
+  el.addEventListener("dblclick", () => {
+    clearTimeout(clickTimer);
+  });
+}
 function createMessageBubble(tx, isLast) {
   const bubble = document.createElement("div");
   bubble.className = "message-bubble";
@@ -349,9 +368,10 @@ function createMessageBubble(tx, isLast) {
       }
     }
   }
-  bubble.innerHTML = `<div style="word-break:break-word;">${renderMessageContent(tx.message)}</div>` +
+  bubble.innerHTML = `<div class="message-text" style="word-break:break-word;">${renderMessageContent(tx.message)}</div>` +
                      previewHtml +
                      `<div class="message-time">${extractTimeFromMessage(tx.message)}</div>`;
+  enableExpandOnTap(bubble);
   enableDoubleTapRemove(bubble);
   return bubble;
 }
