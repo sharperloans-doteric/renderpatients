@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,7 +38,6 @@ body {
   z-index: 100;
   display: flex;
   align-items: center;
-  gap: 2px;
   height: 56px;
 }
 .logo-wrap {
@@ -54,6 +54,7 @@ body {
   width: 50%;
   height: 100%;
   background: #201f1f;
+  z-index: 1;
   pointer-events: none;
 }
 .logo { height: 32px; display: block; }
@@ -73,13 +74,24 @@ body {
   to { transform: rotate(360deg); }
 }
 .account-name {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
   font-size: 1.05rem;
   font-weight: 600;
   color: #fff;
-  margin-left: calc(2px - 0.5cm);
   white-space: nowrap;
+  max-width: calc(100vw - 90px);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.loader.active ~ .account-name,
+.logo-wrap.hidden ~ .account-name {
+  position: static;
+  transform: none;
+  margin-left: 8px;
 }
 .more-menu {
   position: absolute;
@@ -436,9 +448,9 @@ body {
 <div class="messages-header">
   <div class="logo-wrap" id="headerLogoWrap">
     <img src="logo.png" class="logo" id="headerLogo">
+    <span class="account-name" id="accountName"></span>
   </div>
   <div class="loader" id="headerLoader"></div>
-  <span class="account-name" id="accountName"></span>
   <div class="more-menu" id="moreBtn">⋮</div>
 </div>
 <div id="page-content" class="page-content">
