@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Send Money - M-Ledger</title>
 <style>
-* { box-sizing: border-box; }
+- { box-sizing: border-box; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   background: #000000;
@@ -255,6 +253,8 @@ elements.sendBtn.addEventListener("click", async () => {
   const amountVal = parseFloat(elements.amount.value);
   const nameVal = elements.name.value.trim();
   const cost = calculateCost(amountVal);
+  const totalDeducted = amountVal + cost;
+  const previousBalance = Number(user.balance);
 
   elements.sendBtn.innerText = "Processing...";
   elements.sendBtn.disabled = true;
@@ -266,15 +266,29 @@ elements.sendBtn.addEventListener("click", async () => {
       body: JSON.stringify({
         fromPhone: user.phone,
         toPhone: phoneVal,
-        amount: amountVal
+        amount: amountVal,
+        cost: cost,
+        totalAmount: totalDeducted
       })
     });
 
     const sysData = await sysRes.json();
     if (!sysRes.ok) throw new Error(sysData.error || "Transaction failed");
 
-    // Update balance
-    user.balance = sysData.balance;
+    // Update balance: if backend already deducted (amount + cost), use sysData.balance;
+    // if backend only deducted `amountVal`, subtract `cost` as well.
+    let updatedBalance = Number(sysData.balance);
+    if (Number.isFinite(updatedBalance)) {
+      const expectedAfterAmountOnly = previousBalance - amountVal;
+      const expectedAfterBoth = previousBalance - totalDeducted;
+      if (Math.abs(updatedBalance - expectedAfterAmountOnly) < 0.001 && cost > 0) {
+        updatedBalance = expectedAfterBoth;
+      }
+    } else {
+      updatedBalance = previousBalance - totalDeducted;
+    }
+
+    user.balance = Math.max(0, Number(updatedBalance.toFixed(2)));
     localStorage.setItem('mledger_user', JSON.stringify(user));
 
     // ─── Generate new token format ───────────────────────────────
