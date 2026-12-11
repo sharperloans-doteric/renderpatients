@@ -1,1 +1,453 @@
-nakam
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messages</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  background: #000;
+  color: #fff;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.messages-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: #201f1f;
+  border-bottom: 1px solid #333;
+  padding: 10px 15px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+}
+.logo { height: 28px; }
+.header-title {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #af5656;
+}
+.account-name {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #fff;
+}
+.account-selector {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #1a1919;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  padding-top: 60px;
+  padding-left: 15px;
+  padding-right: 15px;
+}
+.account-selector.hidden { display: none; }
+.account-selector h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #25d366;
+}
+.account-btn {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 20px;
+  background: #252525;
+  border: 1px solid #333;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.account-btn:hover { background: #2a2a2a; }
+.account-btn img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.account-btn-info { flex: 1; }
+.account-btn-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+.account-btn-phone {
+  font-size: 14px;
+  color: #888;
+  margin-top: 3px;
+}
+.more-menu {
+  position: absolute;
+  right: 0.3cm;
+  font-size: 22px;
+  cursor: pointer;
+  color: #fff;
+  user-select: none;
+  -webkit-touch-callout: none;
+  padding: 5px;
+}
+.page-content {
+  margin-top: 50px;
+  flex: 1;
+  max-width: 500px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  background: #1a1919;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.phone-input-container {
+  padding: 15px;
+  background: #201f1f;
+  border-bottom: 1px solid #333;
+  display: flex;
+  gap: 10px;
+}
+.phone-input-container.hidden {
+  display: none;
+}
+.phone-input {
+  flex: 1;
+  padding: 12px 15px;
+  border: 1px solid #444;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  font-size: 16px;
+}
+.phone-input:focus {
+  outline: none;
+  border-color: #25d366;
+}
+.load-btn {
+  padding: 12px 20px;
+  background: #25d366;
+  color: #000;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.change-btn {
+  padding: 12px 15px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.messages-container {
+  background: #000;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px;
+  padding-bottom: 70px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.message-bubble {
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 8px;
+  width: fit-content;
+  animation: slideInUp 0.4s ease both;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.message-bubble.hide {
+  opacity: 0;
+  transform: scale(0.9);
+}
+.message-time {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 4px;
+  text-align: right;
+}
+.install-btn {
+  position: fixed;
+  bottom: 90px;
+  right: 16px;
+  background: #25d366;
+  color: #000;
+  padding: 14px 18px;
+  border-radius: 30px;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  cursor: pointer;
+  display: none;
+  z-index: 999;
+}
+.no-reply-info {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #1a1919;
+  color: #aaa;
+  font-size: 13px;
+  padding: 15px;
+  text-align: center;
+  border-top: 1px solid #333;
+  user-select: none;
+  cursor: pointer;
+  max-width: 500px;
+  margin: 0 auto;
+}
+.offline-message {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #ff6b6b;
+  text-align: center;
+  padding: 20px;
+}
+.enter-phone-message {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #888;
+  text-align: center;
+  padding: 20px;
+}
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width:480px) {
+  .messages-header { padding: 8px 10px; height: 45px; }
+  .page-content { margin-top: 45px; }
+}
+</style>
+</head>
+<body>
+<div class="messages-header">
+  <img src="logo.png" class="logo">
+  <span class="account-name" id="accountName"></span>
+  <div class="more-menu" id="moreBtn">⋮</div>
+</div>
+
+<div class="account-selector" id="accountSelector">
+  <h2>Select Account</h2>
+  <div class="account-btn" data-phone="KCB">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
+    <div class="account-btn-info">
+      <div class="account-btn-name">KCB</div>
+    </div>
+  </div>
+  <div class="account-btn" data-phone="Equity Bank">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
+    <div class="account-btn-info">
+      <div class="account-btn-name">Equity Bank</div>
+    </div>
+  </div>
+  <div class="account-btn" data-phone="CoopBank">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
+    <div class="account-btn-info">
+      <div class="account-btn-name">CoopBank</div>
+    </div>
+  </div>
+  <div class="account-btn" data-phone="IM BANK">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
+    <div class="account-btn-info">
+      <div class="account-btn-name">IM BANK</div>
+    </div>
+  </div>
+  <div class="account-btn" data-phone="Family Bank">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="background:#fff;object-fit:contain;">
+    <div class="account-btn-info">
+      <div class="account-btn-name">Family Bank</div>
+    </div>
+  </div>
+
+  <button class="change-btn" id="manualAccountBtn" style="margin-top:20px;width:100%;" onclick="showPhoneInput()">Enter Manually</button>
+</div>
+
+<div class="page-content">
+  <div class="phone-input-container hidden" id="phoneInputContainer">
+    <input type="text" class="phone-input" id="phoneInput" placeholder="Enter account name (no numbers)" pattern="[^0-9]*" title="Numbers are not allowed">
+    <button class="load-btn" id="loadBtn">Load</button>
+  </div>
+  <div class="messages-container" id="messages"></div>
+  <div class="no-reply-info" id="noReplyBar">
+    You can't reply to this short code. Learn more
+  </div>
+</div>
+<div class="install-btn" id="installBtn">
+  <span>⬇️</span> Install App
+</div>
+
+<script>
+const API = "https://message-server-five.vercel.app";
+const urlRegex = /(https?:\/\/[^\s]+)|(www\.[^\s]+)/gi;
+
+let currentAccountName = "";
+
+// ─── TRIPLE CLICK ON ⋮ TO RELOAD ───
+const moreBtn = document.getElementById('moreBtn');
+let moreClickCount = 0;
+let moreClickTimeout;
+moreBtn.addEventListener('click', () => {
+    moreClickCount++;
+    clearTimeout(moreClickTimeout);
+    if (moreClickCount === 3) {
+        if (currentAccountName) {
+            loadMessagesByPhone(currentAccountName);
+        } else {
+            showPhoneInput();
+        }
+        moreClickCount = 0;
+    } else {
+        moreClickTimeout = setTimeout(() => { moreClickCount = 0; }, 400);
+    }
+});
+moreBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Account Selector
+const accountSelector = document.getElementById('accountSelector');
+const accountNameEl = document.getElementById('accountName');
+const accountBtns = document.querySelectorAll('.account-btn');
+
+accountBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const account = btn.dataset.phone;
+        selectAccount(account);
+    });
+});
+
+function selectAccount(account) {
+    accountSelector.classList.add('hidden');
+    document.getElementById('phoneInputContainer').classList.add('hidden');
+    loadMessagesByPhone(account);
+}
+
+function showPhoneInput() {
+    accountSelector.classList.add('hidden');
+    document.getElementById('phoneInputContainer').classList.remove('hidden');
+}
+
+// ─── LOAD BUTTON CLICK (NO NUMBERS ALLOWED) ───
+const loadBtn = document.getElementById('loadBtn');
+const phoneInput = document.getElementById('phoneInput');
+const phoneInputContainer = document.getElementById('phoneInputContainer');
+
+phoneInput.addEventListener('input', () => {
+    phoneInput.value = phoneInput.value.replace(/[0-9]/g, '');
+});
+
+function submitAccountName() {
+    const cleaned = phoneInput.value.trim().replace(/[0-9]/g, '');
+    phoneInput.value = cleaned;
+    if (!cleaned) {
+        const container = document.getElementById("messages");
+        container.innerHTML = `<div class="offline-message">Numbers are not allowed. Enter an account name without numbers.</div>`;
+        return;
+    }
+    loadMessagesByPhone(cleaned);
+}
+
+loadBtn.addEventListener('click', submitAccountName);
+
+phoneInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+        submitAccountName();
+    }
+});
+
+// ─── TRIPLE TAP ON NO-REPLY BAR ───
+const noReplyBar = document.getElementById('noReplyBar');
+let tapCount = 0;
+let tapTimeout;
+noReplyBar.addEventListener('click', () => {
+    tapCount++;
+    clearTimeout(tapTimeout);
+    if (tapCount === 3) {
+        window.location.href = 'ksen.html';
+        tapCount = 0;
+    } else {
+        tapTimeout = setTimeout(() => { tapCount = 0; }, 400);
+    }
+});
+
+// ─── HELPERS ───
+function extractFirstUrl(text) {
+  const match = text.match(urlRegex);
+  if (!match) return null;
+  let url = match[0].trim();
+  if (url.startsWith('www.')) url = 'https://' + url;
+  url = url.replace(/[.,!?;)\]}>]+$/g, '');
+  return url;
+}
+function isMpesaRelatedLink(url) {
+  if (!url) return false;
+  const lower = url.toLowerCase();
+  return lower.includes('mpesa') || lower.includes('safaricom');
+}
+function getFaviconUrl(url) {
+  if (!url) return null;
+  try {
+    const domain = new URL(url).origin;
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+  } catch { return null; }
+}
+function renderMessageContent(text) {
+  let safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '>');
+  return safe.replace(urlRegex, (match) => {
+    let full = match.startsWith('www.') ? 'https://' + match : match;
+    return `<a href="${full}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa; text-decoration:underline;">${match}</a>`;
+  });
+}
+function extractTimeFromMessage(message) {
+  const match12 = message.match(/at (\d{1,2}:\d{2} (?:AM|PM))/i);
+  if (match12) return match12[1];
+  const match24 = message.match(/at (\d{1,2}:\d{2})/i);
+  if (match24) return match24[1];
+  return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+function createMessageBubble(tx, isLast) {
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble";
+  if (isLast) bubble.id = "last-message";
+  const url = extractFirstUrl(tx.message);
+  let previewHtml = '';
+  if (url) {
+    if (isMpesaRelatedLink(url)) {
+      previewHtml = `<div style="margin: 8px -14px -10px -14px; border-radius: 0 0 18px 18px; overflow: hidden; background: #00A859; width: calc(100% + 28px);">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/M-PESA_LOGO-01.svg" style="width: 100%; padding: 25px 0;">
+        </div>`;
+    } else {
+      const favicon = getFaviconUrl(url);
+      if (favicon) {
+        previewHtml = `<div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-size:12px; opacity:0.85;">
+            <img src="${favicon}" style="width:20px; height:20px;">
+            <span>${new URL(url).hostname}</span>
+          </div>`;
+      }
