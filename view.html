@@ -41,7 +41,23 @@ body {
   gap: 10px;
   height: 56px;
 }
-.logo { height: 32px; flex-shrink: 0; }
+.logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.logo-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  background: #201f1f;
+  pointer-events: none;
+}
+.logo { height: 32px; display: block; }
 .loader {
   width: 28px;
   height: 28px;
@@ -52,7 +68,7 @@ body {
   display: none;
   flex-shrink: 0;
 }
-.logo.hidden { display: none; }
+.logo-wrap.hidden { display: none; }
 .loader.active { display: block; }
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -418,7 +434,9 @@ body {
 </head>
 <body>
 <div class="messages-header">
-  <img src="logo.png" class="logo" id="headerLogo">
+  <div class="logo-wrap" id="headerLogoWrap">
+    <img src="logo.png" class="logo" id="headerLogo">
+  </div>
   <div class="loader" id="headerLoader"></div>
   <span class="account-name" id="accountName"></span>
   <div class="more-menu" id="moreBtn">⋮</div>
@@ -460,13 +478,13 @@ function stripNumbers(val) {
 }
 
 function setLoading(isLoading) {
-  const logo = document.getElementById('headerLogo');
+  const logoWrap = document.getElementById('headerLogoWrap');
   const loader = document.getElementById('headerLoader');
   if (isLoading) {
-    logo.classList.add('hidden');
+    logoWrap.classList.add('hidden');
     loader.classList.add('active');
   } else {
-    logo.classList.remove('hidden');
+    logoWrap.classList.remove('hidden');
     loader.classList.remove('active');
   }
 }
