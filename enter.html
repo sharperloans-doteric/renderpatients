@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -127,7 +126,7 @@ body {
     
     <div class="form-group">
       <label class="form-label">Message</label>
-      <textarea class="form-textarea" id="message" placeholder="Enter your message (e.g. ... of KES. 20.00 ...,ksh. )" required></textarea>
+      <textarea class="form-textarea" id="message" placeholder="Enter your message (e.g. Confirmed. Payment of Ksh. 200.00 to FRANCIS MWANGI(2445716) has been received...)" required></textarea>
     </div>
     
     <button type="submit" class="send-btn" id="sendBtn">Send</button>
@@ -169,8 +168,8 @@ idInput.addEventListener('input', () => {
 });
 
 function extractKesAmount(text) {
-  // Matches "kes" followed by optional punctuation/spaces like ".", ":", "-", then the number
-  const match = text.match(/\bkes(?:[\s.:;\-]*)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i);
+  // Matches "kes", "ksh", "ks", or "kh" followed by optional punctuation/spaces and the amount
+  const match = text.match(/\b(?:kes|ksh|ks|kh)(?:[\s.:;\-]*)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i);
   if (!match) return NaN;
   const cleaned = match[1].replace(/,/g, '');
   return parseFloat(cleaned);
@@ -210,7 +209,7 @@ document.getElementById('messageForm').addEventListener('submit', async (e) => {
 
   const amount = extractKesAmount(message);
   if (!Number.isFinite(amount) || amount <= 0) {
-    messageArea.innerHTML = '<div class="error-message">Could not find a valid amount after "kes" in the message</div>';
+    messageArea.innerHTML = '<div class="error-message">Could not find a valid amount after "kes", "ksh", "ks", or "kh" in the message</div>';
     return;
   }
 
