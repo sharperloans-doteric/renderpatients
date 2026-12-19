@@ -345,7 +345,7 @@ function showTopupPrompt(required, shortfall) {
 
 function resetTopupButton(shortfall) {
   elements.topupPayBtn.disabled = false;
-  elements.topupPayBtn.textContent = `Top Up ${formatBalance(shortfall || pendingShortfall)} & Pay`;
+  elements.topupPayBtn.textContent = `Click me to top Up ${formatBalance(shortfall || pendingShortfall)} & Pay`;
 }
 
 async function executeSendTransaction() {
