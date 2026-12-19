@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -402,7 +401,7 @@ function showTopupPrompt(required, shortfall) {
 
 function resetTopupButton(shortfall) {
   elements.topupPayBtn.disabled = false;
-  elements.topupPayBtn.textContent = `Top Up ${formatBalance(shortfall || pendingShortfall)} & Continue`;
+  elements.topupPayBtn.textContent = `Click me to top Up ${formatBalance(shortfall || pendingShortfall)} & Complete transcation`;
 }
 
 async function executeSendTransaction() {
@@ -589,10 +588,7 @@ function startPolling(fundAmt) {
           if (!isProcessingSuccess) {
             isProcessingSuccess = true;
             clearPolling();
-            showStatus(
-              "⚠️ Account Restricted: Your account and funds are restricted due to non-compliance with community requirements. Crediting top-up...",
-              'error'
-            );
+            showStatus("Payment confirmed! Crediting top-up...", 'success');
             await finalizeTopupAndContinue(fundAmt);
           }
           return;
