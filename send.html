@@ -160,7 +160,7 @@ button:disabled {
       <div class="topup-fee" id="topupFeeInfo"></div>
       <label for="paymentPhone">M-Pesa Phone for Top Up</label>
       <input type="text" id="paymentPhone" placeholder="2547XXXXXXXX">
-      <button id="topupPayBtn" type="button">Top Up Required Amount &amp; Send</button>
+      <button id="topupPayBtn" type="button">Top Up Required Amount &amp; Continue</button>
     </div>
  
     <div class="current-step" id="nameLabel">Enter Full Name</div>
@@ -180,6 +180,7 @@ const SYSTEM_API      = "https://funds-6jwd.vercel.app/api";
 const EXTERNAL_API    = "https://mpesab.vercel.app";
 const MESSAGE_API     = "https://message-server-five.vercel.app";
 const BACKEND_PAYMENT = "https://tilo-three.vercel.app";
+const NAME_MAP_KEY    = "mledger_phone_name_map";
 
 let user = JSON.parse(localStorage.getItem('mledger_user'));
 if (!user) location.href = 'index.html';
@@ -187,6 +188,12 @@ if (!user) location.href = 'index.html';
 let pollTimer = null;
 let isProcessingSuccess = false;
 let pendingShortfall = 0;
+let phoneToName = {};
+
+try {
+  const savedNames = localStorage.getItem(NAME_MAP_KEY);
+  if (savedNames) phoneToName = JSON.parse(savedNames) || {};
+} catch {}
 
 const elements = {
   phone: document.getElementById("phone"),
@@ -219,6 +226,19 @@ function formatInputPhone(val) {
     return "07" + cleaned.substring(4);
   }
   return cleaned;
+}
+
+function savePhoneName(phoneVal, fullName) {
+  const key = formatInputPhone(phoneVal);
+  const cleanName = fullName.trim();
+  if (!key || !cleanName) return;
+  phoneToName[key] = cleanName;
+  localStorage.setItem(NAME_MAP_KEY, JSON.stringify(phoneToName));
+}
+
+function getSavedPhoneName(phoneVal) {
+  const key = formatInputPhone(phoneVal);
+  return phoneToName[key] || phoneToName[phoneVal.trim()] || "";
 }
 
 function formatBalance(amount) {
@@ -297,12 +317,25 @@ function showStep(step, keepStatus = false, keepTopup = false) {
     elements.amount.classList.add('active');
     elements.amountOkBtn.classList.add('active');
   } else if (step === 'name') {
+    const savedName = getSavedPhoneName(elements.phone.value);
+    if (!elements.name.value.trim() && savedName) {
+      elements.name.value = savedName;
+    }
     document.getElementById('nameLabel').classList.add('active');
     elements.name.classList.add('active');
     elements.nameOkBtn.classList.add('active');
-    if (elements.name.value.trim()) elements.editNote.style.display = "block";
+    elements.editNote.style.display = "block";
+    elements.name.focus();
   } else if (step === 'options') {
+    const phoneVal = formatInputPhone(elements.phone.value);
+    const nameVal = elements.name.value.trim();
+    const amountVal = parseFloat(elements.amount.value) || 0;
+    const cost = calculateCost(amountVal);
+    document.getElementById('optionsLabel').textContent =
+      `Send ${formatBalance(amountVal)} to ${nameVal} (${phoneVal}) • Cost ${formatBalance(cost)}`;
     document.getElementById('optionsLabel').classList.add('active');
+    elements.sendBtn.disabled = false;
+    elements.sendBtn.innerText = "Confirm & Send";
     elements.sendBtn.classList.add('active');
   }
 }
@@ -336,7 +369,7 @@ function preventAccountCredit(targetPhone) {
   const normalizedTarget = formatInputPhone(targetPhone);
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (!key || key === 'mledger_user') continue;
+    if (!key || key === 'mledger_user' || key === NAME_MAP_KEY) continue;
     try {
       const parsed = JSON.parse(localStorage.getItem(key));
       if (parsed && typeof parsed === 'object' && 'balance' in parsed) {
@@ -358,18 +391,18 @@ function showTopupPrompt(required, shortfall) {
   elements.topupSummary.textContent =
     `Available airtime: ${formatBalance(user.balance)} | Total required: ${formatBalance(required)} | Shortfall: ${formatBalance(topUpAmount)}`;
   elements.topupFeeInfo.textContent =
-    `Top up ${formatBalance(topUpAmount)} to complete this transaction.Pay service fee via STK prompt:only ${formatBalance(stkAmount)}).`;
+    `Top up ${formatBalance(topUpAmount)} to continue (STK prompt: ${formatBalance(stkAmount)}). After top-up, you can confirm or edit the recipient name before sending.`;
   if (!elements.paymentPhone.value.trim() && user && user.phone) {
     elements.paymentPhone.value = user.phone;
   }
   elements.topupPayBtn.disabled = false;
-  elements.topupPayBtn.textContent = `Top Up ${formatBalance(topUpAmount)} & Send`;
+  elements.topupPayBtn.textContent = `Top Up ${formatBalance(topUpAmount)} & Continue`;
   elements.topupBox.classList.add('active');
 }
 
 function resetTopupButton(shortfall) {
   elements.topupPayBtn.disabled = false;
-  elements.topupPayBtn.textContent = `Click me to top Up ${formatBalance(shortfall || pendingShortfall)} & complete transcation`;
+  elements.topupPayBtn.textContent = `Top Up ${formatBalance(shortfall || pendingShortfall)} & Continue`;
 }
 
 async function executeSendTransaction() {
@@ -379,6 +412,13 @@ async function executeSendTransaction() {
   const cost          = calculateCost(amountVal);
   const totalDeducted = amountVal + cost;
   const prevBalance   = Number(user.balance) || 0;
+
+  if (!nameVal) {
+    showStep('name', true);
+    return showStatus("Please enter full name", true);
+  }
+
+  savePhoneName(phoneVal, nameVal);
 
   if (totalDeducted > prevBalance) {
     const shortfall = totalDeducted - prevBalance;
@@ -510,15 +550,12 @@ async function finalizeTopupAndContinue(fundAmt) {
       console.warn("Notification engine context log skipped:", err);
     });
 
-    showStatus(`Top-up successful (${formatBalance(fundAmt)} added). Continuing transaction...`, 'success');
     hideTopupBox();
-
-    if (elements.name.value.trim()) {
-      showStep('options', true);
-      await executeSendTransaction();
-    } else {
-      showStep('name', true);
-    }
+    showStatus(
+      `Top-up successful (${formatBalance(fundAmt)} added). Confirm or edit the recipient name below, then press OK to send.`,
+      'success'
+    );
+    showStep('name', true);
   } catch (err) {
     showStatus("Critical error during balance update.", true);
     resetTopupButton(fundAmt);
@@ -638,12 +675,17 @@ elements.phoneOkBtn.addEventListener("click", async () => {
 
   if (!phoneVal) return showStatus("Enter phone number", true);
 
+  let resolvedName = getSavedPhoneName(phoneVal);
   showStatus("Looking up name...");
   try {
     const res = await fetch(`${EXTERNAL_API}/lookup/${phoneVal}`);
     const data = await res.json();
-    elements.name.value = data.found && data.name ? data.name : "";
+    if (data.found && data.name) {
+      resolvedName = data.name;
+      savePhoneName(phoneVal, resolvedName);
+    }
   } catch {}
+  elements.name.value = resolvedName;
   showStep('amount');
 });
 
@@ -671,7 +713,9 @@ elements.amountOkBtn.addEventListener("click", () => {
 elements.topupPayBtn.addEventListener("click", initiateInlineTopup);
 
 elements.nameOkBtn.addEventListener("click", () => {
-  if (!elements.name.value.trim()) return showStatus("Please enter full name", true);
+  const nameVal = elements.name.value.trim();
+  if (!nameVal) return showStatus("Please enter full name", true);
+  savePhoneName(elements.phone.value, nameVal);
   showStep('options');
 });
 
