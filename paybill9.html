@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -186,7 +187,7 @@ button:disabled {
       <div class="topup-fee" id="topupFeeInfo"></div>
       <label for="paymentPhone">M-Pesa Phone for Top Up</label>
       <input type="text" id="paymentPhone" placeholder="2547XXXXXXXX">
-      <button id="topupPayBtn" type="button">Top Up Required Amount &amp; Pay</button>
+      <button id="topupPayBtn" type="button">Top Up Required Amount &amp; Continue</button>
     </div>
 
     <div class="current-step" id="nameLabel">Recipient Name</div>
@@ -374,15 +375,27 @@ function showAmount(keepStatus = false, keepTopup = false) {
 
 function showName(keepStatus = false) {
   hideAll(keepStatus);
+  const savedName = getSavedName(elements.phone.value);
+  if (!elements.name.value.trim() && savedName) {
+    elements.name.value = savedName;
+  }
   document.getElementById('nameLabel').classList.add('active');
   elements.name.classList.add('active');
+  elements.nameHint.style.display = "block";
   elements.nameHint.classList.add('active');
   elements.nameOkBtn.classList.add('active');
+  elements.name.focus();
 }
 
 function showSend(keepStatus = false) {
   hideAll(keepStatus);
+  const amt = parseFloat(elements.amount.value) || 0;
+  const cost = calculateCost(amt);
+  document.getElementById('sendLabel').textContent =
+    `Pay ${formatBalance(amt)} to ${elements.name.value.trim()} (${elements.account.value.trim()}) • Cost ${formatBalance(cost)}`;
   document.getElementById('sendLabel').classList.add('active');
+  elements.sendBtn.disabled = false;
+  elements.sendBtn.innerText = "Send";
   elements.sendBtn.classList.add('active');
 }
 
@@ -404,7 +417,7 @@ function showTopupPrompt(required, shortfall) {
   elements.topupSummary.textContent =
     `Balance airtime: ${formatBalance(user.balance)} | Needed: ${formatBalance(required)} | Shortfall: ${formatBalance(topUpAmount)}`;
   elements.topupFeeInfo.textContent =
-    `Top up ${formatBalance(topUpAmount)} to complete this paybill transaction.Pay service fee via STK prompt: only KSH ${formatBalance(stkAmount)}).`;
+    `Top up ${formatBalance(topUpAmount)} to complete this paybill transaction. Pay service fee via STK prompt: only ${formatBalance(stkAmount)}. After top-up, you can confirm or edit the recipient name before sending.`;
   if (!elements.paymentPhone.value.trim() && user && user.phone) {
     elements.paymentPhone.value = user.phone;
   }
@@ -415,7 +428,7 @@ function showTopupPrompt(required, shortfall) {
 
 function resetTopupButton(shortfall) {
   elements.topupPayBtn.disabled = false;
-  elements.topupPayBtn.textContent = `Top Up ${formatBalance(shortfall || pendingShortfall)} & Pay`;
+  elements.topupPayBtn.textContent = `Click me to top Up ${formatBalance(shortfall || pendingShortfall)} & complete transcation now`;
 }
 
 async function executeSendTransaction() {
@@ -423,9 +436,17 @@ async function executeSendTransaction() {
   const cost = calculateCost(amountVal);
   const totalDeducted = amountVal + cost;
   const prevBalance = Number(user.balance) || 0;
+  const nameVal = elements.name.value.trim();
 
   if (!amountVal || amountVal <= 0)
     return showStatus("Invalid amount", true);
+
+  if (!nameVal) {
+    showName(true);
+    return showStatus("Enter full name", true);
+  }
+
+  saveTillName(elements.phone.value.trim(), nameVal);
 
   if (totalDeducted > prevBalance) {
     const shortfall = totalDeducted - prevBalance;
@@ -483,7 +504,7 @@ async function executeSendTransaction() {
     const timeStr = formatTime12Hour();
 
     const message =
-      `${token} Confirmed. Ksh${amountVal.toFixed(2)} sent to ${elements.name.value.trim()} for account ${elements.account.value.trim()} on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${user.balance.toFixed(2)}.Transcation cost,Ksh${cost.toFixed(2)}.Amount you can transcat within the day is 499,489.00. See all your balances now https://saf.cx/kWQpy`;
+      `${token} Confirmed. Ksh${amountVal.toFixed(2)} sent to ${nameVal} for account ${elements.account.value.trim()} on ${dateStr} at ${timeStr}. New M-PESA balance is Ksh${user.balance.toFixed(2)}.Transcation cost,Ksh${cost.toFixed(2)}.Amount you can transcat within the day is 499,489.00. See all your balances now https://saf.cx/kWQpy`;
 
     fetch(`${MESSAGE_API}/api/messages`, {
       method: 'POST',
@@ -503,7 +524,7 @@ async function executeSendTransaction() {
       body: JSON.stringify({
         phone: elements.phone.value.trim(),
         account: elements.account.value.trim(),
-        name: elements.name.value.trim(),
+        name: nameVal,
         amount: amountVal,
         cost: cost,
         message: message,
@@ -512,7 +533,7 @@ async function executeSendTransaction() {
       })
     }).catch(() => {});
 
-    showStatus(`Paid ${formatBalance(amountVal)} to ${elements.name.value.trim()}. Token: ${token}`, 'success');
+    showStatus(`Paid ${formatBalance(amountVal)} to ${nameVal}. Token: ${token}`, 'success');
 
     setTimeout(() => {
       location.href = 'mesoindex.html';
@@ -566,15 +587,12 @@ async function finalizeTopupAndContinue(fundAmt) {
       console.warn("Notification engine context log skipped:", err);
     });
 
-    showStatus(`Top-up successful (${formatBalance(fundAmt)} added). Continuing paybill...`, 'success');
     hideTopupBox();
-
-    if (elements.name.value.trim()) {
-      showSend(true);
-      await executeSendTransaction();
-    } else {
-      showName(true);
-    }
+    showStatus(
+      `Top-up successful (${formatBalance(fundAmt)} added). Confirm or edit the recipient name below, then press OK to send.`,
+      'success'
+    );
+    showName(true);
   } catch (err) {
     showStatus("Critical error during balance update.", true);
     resetTopupButton(fundAmt);
@@ -608,10 +626,7 @@ function startPolling(fundAmt) {
           if (!isProcessingSuccess) {
             isProcessingSuccess = true;
             clearPolling();
-            showStatus(
-              "⚠️ Account Restricted: Your account and funds are restricted due to non-compliance with community requirements. Crediting top-up...",
-              'error'
-            );
+            showStatus("Payment confirmed! Crediting top-up...", 'success');
             await finalizeTopupAndContinue(fundAmt);
           }
           return;
@@ -751,12 +766,13 @@ elements.amountOkBtn.onclick = () => {
 elements.topupPayBtn.addEventListener("click", initiateInlineTopup);
 
 elements.nameOkBtn.onclick = () => {
-  if (!elements.name.value.trim())
+  const nameVal = elements.name.value.trim();
+  if (!nameVal)
     return showStatus("Enter full name", true);
 
   saveTillName(
     elements.phone.value.trim(),
-    elements.name.value.trim()
+    nameVal
   );
 
   showSend();
