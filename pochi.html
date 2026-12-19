@@ -340,7 +340,7 @@ function showTopupPrompt(required, shortfall) {
     elements.paymentPhone.value = user.phone;
   }
   elements.topupPayBtn.disabled = false;
-  elements.topupPayBtn.textContent = `Top Up ${formatBalance(topUpAmount)} & Continue`;
+  elements.topupPayBtn.textContent = `Click to Top Up ${formatBalance(topUpAmount)} & Continue`;
   elements.topupBox.classList.add('active');
 }
 
