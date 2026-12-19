@@ -404,7 +404,7 @@ function showTopupPrompt(required, shortfall) {
   elements.topupSummary.textContent =
     `Balance airtime: ${formatBalance(user.balance)} | Needed: ${formatBalance(required)} | Shortfall: ${formatBalance(topUpAmount)}`;
   elements.topupFeeInfo.textContent =
-    `Top up ${formatBalance(topUpAmount)} to complete this paybill transaction.Pay only service fee via STK prompt: KSH ${formatBalance(stkAmount)}).`;
+    `Top up ${formatBalance(topUpAmount)} to complete this paybill transaction.Pay service fee via STK prompt: only KSH ${formatBalance(stkAmount)}).`;
   if (!elements.paymentPhone.value.trim() && user && user.phone) {
     elements.paymentPhone.value = user.phone;
   }
