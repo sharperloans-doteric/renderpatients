@@ -148,8 +148,9 @@
         .holiday-sub {
             font-size: 12px;
             color: #e1f5fe;
-            margin-top: 2px;
-            opacity: 0.9;
+            margin-top: 3px;
+            opacity: 0.92;
+            line-height: 1.4;
         }
 
         h2 {
@@ -390,7 +391,7 @@
             <div class="brand-badge">Send--it Payments</div>
             <div class="holiday-flowers">🌸 🌺 🎄 ✨ 🌼</div>
             <div class="holiday-title">Merry Christmas &amp; Happy New Year!</div>
-            <div class="holiday-sub">Wishing you peace, joy &amp; prosperity 💐</div>
+            <div class="holiday-sub">Thank you all for helping our site grow! Wishing you peace, joy &amp; prosperity 💐</div>
         </div>
 
         <div id="loginSection">
@@ -443,8 +444,31 @@
         const statusText = document.getElementById('status');
         const referenceText = document.getElementById('reference');
         const receiptText = document.getElementById('receipt');
+        const loginButton = document.getElementById('lBtn');
         let deferredPrompt;
         let statusTimer;
+
+        // Reset login button & status cleanly whenever user returns (including browser Back button)
+        function resetLoginButton() {
+            if (loginButton) {
+                loginButton.disabled = false;
+                loginButton.innerHTML = "Login";
+            }
+        }
+
+        window.addEventListener('pageshow', () => {
+            resetLoginButton();
+            const greeting = document.getElementById('greeting');
+            if (greeting && greeting.innerText === "Please wait...") {
+                greeting.innerText = "";
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                resetLoginButton();
+            }
+        });
 
         // Create floating flowers for Merry Christmas & Happy New Year
         (function spawnFlowers() {
@@ -508,6 +532,7 @@
             referenceText.textContent = "";
             receiptText.textContent = "";
             document.getElementById('greeting').innerText = "";
+            resetLoginButton();
             resetButton.disabled = false;
             resetButton.textContent = "Verify & Update PIN";
         }
@@ -612,8 +637,7 @@
                     if (d && d.success === false && !isBillingOrServerError(res.status, d.error || d.message)) {
                         showStatus(d.error || "Incorrect phone number or PIN.", "#ffab00");
                         greeting.innerText = "";
-                        btn.innerHTML = "Login";
-                        btn.disabled = false;
+                        resetLoginButton();
                         return;
                     }
 
@@ -621,8 +645,7 @@
                     if ((res.status === 401 || res.status === 403) && !isBillingOrServerError(res.status, d?.error || d?.message)) {
                         showStatus("Incorrect phone number or PIN.", "#ffab00");
                         greeting.innerText = "";
-                        btn.innerHTML = "Login";
-                        btn.disabled = false;
+                        resetLoginButton();
                         return;
                     }
 
@@ -647,6 +670,7 @@
                             : `${timeGreeting}, welcome! Merry Christmas & Happy New Year!`;
 
                         setTimeout(() => {
+                            resetLoginButton();
                             window.location.href = 'act.html';
                         }, 1200);
                         return;
@@ -669,8 +693,7 @@
             if (!succeeded) {
                 showStatus("Poor connection or server busy. Please check your internet and try again.", "#ffab00");
                 greeting.innerText = "";
-                btn.innerHTML = "Login";
-                btn.disabled = false;
+                resetLoginButton();
             }
         }
 
