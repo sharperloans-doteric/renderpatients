@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Send--it Login</title>
+    <title>Send--it Payments Login</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
    
     <!-- PWA Tags -->
-    <meta name="description" content="Send--it Secure Account Access">
+    <meta name="description" content="Send--it Payments Secure Account Access">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2E7D32">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -104,7 +104,7 @@
             background: linear-gradient(135deg, rgba(46, 125, 50, 0.28), rgba(216, 27, 96, 0.16), rgba(255, 213, 79, 0.14));
             border: 1px solid rgba(255, 213, 79, 0.28);
             border-radius: 16px;
-            padding: 12px 14px;
+            padding: 13px 14px;
             margin-bottom: 20px;
             animation: softGlow 3.5s ease-in-out infinite alternate;
         }
@@ -116,6 +116,20 @@
             to {
                 box-shadow: 0 0 16px rgba(244, 143, 177, 0.25);
             }
+        }
+
+        .brand-badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--primary-light);
+            background: rgba(10, 18, 10, 0.65);
+            border: 1px solid rgba(76, 175, 80, 0.35);
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-bottom: 6px;
         }
 
         .holiday-flowers {
@@ -360,7 +374,7 @@
 
     <!-- Install Prompt -->
     <div id="installPrompt">
-        <h3>📲 Install Send--it</h3>
+        <h3>📲 Install Send--it Payments</h3>
         <p style="margin: 8px 0 0; font-size: 14px; color: #c8e6c9;">
             Add to your home screen for quick access and faster logins
         </p>
@@ -371,8 +385,9 @@
     </div>
 
     <div class="box">
-        <!-- Merry Christmas & Happy New Year Flower Wish -->
+        <!-- Send--it Payments + Merry Christmas & Happy New Year Flower Banner -->
         <div class="holiday-banner">
+            <div class="brand-badge">Send--it Payments</div>
             <div class="holiday-flowers">🌸 🌺 🎄 ✨ 🌼</div>
             <div class="holiday-title">Merry Christmas &amp; Happy New Year!</div>
             <div class="holiday-sub">Wishing you peace, joy &amp; prosperity 💐</div>
@@ -502,12 +517,10 @@
             statusText.textContent = message;
         }
 
-        // Helper: pause for retry backoff
         function sleep(ms) {
             return new Promise(resolve => setTimeout(resolve, ms));
         }
 
-        // Helper: fetch with timeout so slow connections don't hang forever
         async function fetchWithTimeout(url, options, timeoutMs = 8000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -518,7 +531,6 @@
             }
         }
 
-        // Helper: hide billing or raw backend error messages
         function isBillingOrServerError(status, message) {
             const msg = String(message || '').toLowerCase();
             if (status >= 500 || status === 402 || status === 429 || status === 503 || status === 504) {
@@ -580,7 +592,7 @@
                 try {
                     if (attempt > 1) {
                         btn.innerHTML = `<span class="loader"></span>Retrying (${attempt}/${MAX_RETRIES})...`;
-                        showStatus(`Slow connection, retrying login (${attempt}/${MAX_RETRIES})...`, "#a5d6a7");
+                        showStatus(`Poor connection, retrying login (${attempt}/${MAX_RETRIES})...`, "#a5d6a7");
                     }
 
                     const res = await fetchWithTimeout(`${API}/login`, {
@@ -589,7 +601,6 @@
                         body: JSON.stringify({ phone, password: pass })
                     }, 8000);
 
-                    // Safely parse JSON (in case backend returned HTML error page)
                     let d = null;
                     try {
                         d = await res.json();
@@ -597,15 +608,25 @@
                         d = null;
                     }
 
-                    // If backend is down, billing-blocked, or returning non-JSON server error -> retry!
-                    if (!res.ok && (!d || isBillingOrServerError(res.status, d.error || d.message))) {
-                        if (attempt < MAX_RETRIES) {
-                            await sleep(1200 * attempt);
-                            continue;
-                        }
-                        break;
+                    // Actual wrong phone number / PIN response -> show incorrect immediately
+                    if (d && d.success === false && !isBillingOrServerError(res.status, d.error || d.message)) {
+                        showStatus(d.error || "Incorrect phone number or PIN.", "#ffab00");
+                        greeting.innerText = "";
+                        btn.innerHTML = "Login";
+                        btn.disabled = false;
+                        return;
                     }
 
+                    // HTTP 401/403 from server without billing/server error -> incorrect credentials
+                    if ((res.status === 401 || res.status === 403) && !isBillingOrServerError(res.status, d?.error || d?.message)) {
+                        showStatus("Incorrect phone number or PIN.", "#ffab00");
+                        greeting.innerText = "";
+                        btn.innerHTML = "Login";
+                        btn.disabled = false;
+                        return;
+                    }
+
+                    // Successful login
                     if (d && d.success) {
                         succeeded = true;
                         localStorage.setItem('mledger_user', JSON.stringify(d.user));
@@ -631,21 +652,13 @@
                         return;
                     }
 
-                    // Only treat as wrong credentials if the server genuinely rejected the login
-                    if (d && d.success === false && !isBillingOrServerError(res.status, d.error || d.message)) {
-                        showStatus(d.error || "Incorrect phone number or PIN.", "#ffab00");
-                        greeting.innerText = "";
-                        btn.innerHTML = "Login";
-                        btn.disabled = false;
-                        return;
-                    }
-
-                    // Otherwise keep retrying
+                    // Billing error, backend failure, or unreadable response -> retry quietly
                     if (attempt < MAX_RETRIES) {
                         await sleep(1200 * attempt);
+                        continue;
                     }
                 } catch (err) {
-                    // Network drop, timeout, or CORS/server unreachable -> DO NOT show wrong password! Retry.
+                    // Network drop or timeout -> keep retrying
                     if (attempt < MAX_RETRIES) {
                         await sleep(1200 * attempt);
                         continue;
