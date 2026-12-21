@@ -25,6 +25,8 @@
             --card-border: #1e2e1e;
             --text: #e8f5e9;
             --muted: #a5d6a7;
+            --gold: #ffd54f;
+            --rose: #f48fb1;
         }
 
         * {
@@ -42,6 +44,43 @@
             align-items: center;
             min-height: 100vh;
             padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Floating holiday flowers container */
+        .flower-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .petal {
+            position: absolute;
+            top: -10%;
+            font-size: 18px;
+            opacity: 0.75;
+            animation: floatDown linear infinite;
+            user-select: none;
+        }
+
+        @keyframes floatDown {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.85;
+            }
+            90% {
+                opacity: 0.85;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg);
+                opacity: 0;
+            }
         }
 
         .box {
@@ -56,6 +95,47 @@
                 0 0 0 1px rgba(76, 175, 80, 0.08),
                 inset 0 1px 0 rgba(255, 255, 255, 0.03);
             position: relative;
+            z-index: 1;
+        }
+
+        /* Holiday Greeting Banner */
+        .holiday-banner {
+            text-align: center;
+            background: linear-gradient(135deg, rgba(46, 125, 50, 0.28), rgba(216, 27, 96, 0.16), rgba(255, 213, 79, 0.14));
+            border: 1px solid rgba(255, 213, 79, 0.28);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            animation: softGlow 3.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes softGlow {
+            from {
+                box-shadow: 0 0 8px rgba(255, 213, 79, 0.12);
+            }
+            to {
+                box-shadow: 0 0 16px rgba(244, 143, 177, 0.25);
+            }
+        }
+
+        .holiday-flowers {
+            font-size: 20px;
+            letter-spacing: 4px;
+            margin-bottom: 4px;
+        }
+
+        .holiday-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: 0.2px;
+        }
+
+        .holiday-sub {
+            font-size: 12px;
+            color: #e1f5fe;
+            margin-top: 2px;
+            opacity: 0.9;
         }
 
         h2 {
@@ -185,7 +265,7 @@
             color: var(--primary-light);
         }
 
-        /* Spinner for M-Pesa verification */
+        /* Spinner for login retries & M-Pesa verification */
         .loader {
             width: 16px;
             height: 16px;
@@ -221,9 +301,9 @@
         /* Greeting */
         #greeting {
             text-align: center;
-            margin-top: 16px;
+            margin-top: 12px;
             font-weight: 700;
-            font-size: 16px;
+            font-size: 15.5px;
             min-height: 24px;
             line-height: 1.4;
             color: var(--primary-light);
@@ -275,6 +355,9 @@
     </style>
 </head>
 <body>
+    <!-- Festive Falling Flowers Layer -->
+    <div class="flower-layer" id="flowerLayer" aria-hidden="true"></div>
+
     <!-- Install Prompt -->
     <div id="installPrompt">
         <h3>📲 Install Send--it</h3>
@@ -288,6 +371,13 @@
     </div>
 
     <div class="box">
+        <!-- Merry Christmas & Happy New Year Flower Wish -->
+        <div class="holiday-banner">
+            <div class="holiday-flowers">🌸 🌺 🎄 ✨ 🌼</div>
+            <div class="holiday-title">Merry Christmas &amp; Happy New Year!</div>
+            <div class="holiday-sub">Wishing you peace, joy &amp; prosperity 💐</div>
+        </div>
+
         <div id="loginSection">
             <h2>Send--it Login</h2>
             <p class="info">Secure access to your account</p>
@@ -340,6 +430,23 @@
         const receiptText = document.getElementById('receipt');
         let deferredPrompt;
         let statusTimer;
+
+        // Create floating flowers for Merry Christmas & Happy New Year
+        (function spawnFlowers() {
+            const layer = document.getElementById('flowerLayer');
+            const icons = ['🌸', '🌺', '🌼', '💐', '🌹', '✨', '🎄', '🌷'];
+            const count = 18;
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('span');
+                el.className = 'petal';
+                el.textContent = icons[i % icons.length];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.fontSize = (14 + Math.random() * 12) + 'px';
+                el.style.animationDuration = (9 + Math.random() * 10) + 's';
+                el.style.animationDelay = (-Math.random() * 15) + 's';
+                layer.appendChild(el);
+            }
+        })();
 
         // Register Service Worker
         if ('serviceWorker' in navigator) {
@@ -395,6 +502,37 @@
             statusText.textContent = message;
         }
 
+        // Helper: pause for retry backoff
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Helper: fetch with timeout so slow connections don't hang forever
+        async function fetchWithTimeout(url, options, timeoutMs = 8000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // Helper: hide billing or raw backend error messages
+        function isBillingOrServerError(status, message) {
+            const msg = String(message || '').toLowerCase();
+            if (status >= 500 || status === 402 || status === 429 || status === 503 || status === 504) {
+                return true;
+            }
+            const hiddenKeywords = [
+                'billing', 'quota', 'limit', 'payment required', 'suspended',
+                'disabled', 'over_quota', 'resource_exhausted', 'internal server',
+                'service unavailable', 'bad gateway', 'gateway timeout',
+                'failed to fetch', 'networkerror', 'timeout', 'econnrefused'
+            ];
+            return hiddenKeywords.some(keyword => msg.includes(keyword));
+        }
+
         function getMpesaReceipt(callback) {
             const items = callback.CallbackMetadata?.Item
                 || callback.callback_metadata?.item
@@ -430,23 +568,49 @@
                 return;
             }
 
-            btn.innerText = "Logging in...";
+            const MAX_RETRIES = 5;
             btn.disabled = true;
+            btn.innerHTML = '<span class="loader"></span>Logging in...';
             greeting.innerText = "Please wait...";
+            showStatus("", "");
 
-            try {
-                const res = await fetch(`${API}/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone, password: pass })
-                });
-                const d = await res.json();
+            let succeeded = false;
 
-                if (d.success) {
-                    localStorage.setItem('mledger_user', JSON.stringify(d.user));
-                    
-                    const name = (d.user.name || d.user.username || d.user.full_name || d.user.user_name || d.user.fname || d.user.first_name || d.user.account_name || '').trim();
-                    if (name) {
+            for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+                try {
+                    if (attempt > 1) {
+                        btn.innerHTML = `<span class="loader"></span>Retrying (${attempt}/${MAX_RETRIES})...`;
+                        showStatus(`Slow connection, retrying login (${attempt}/${MAX_RETRIES})...`, "#a5d6a7");
+                    }
+
+                    const res = await fetchWithTimeout(`${API}/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ phone, password: pass })
+                    }, 8000);
+
+                    // Safely parse JSON (in case backend returned HTML error page)
+                    let d = null;
+                    try {
+                        d = await res.json();
+                    } catch (_) {
+                        d = null;
+                    }
+
+                    // If backend is down, billing-blocked, or returning non-JSON server error -> retry!
+                    if (!res.ok && (!d || isBillingOrServerError(res.status, d.error || d.message))) {
+                        if (attempt < MAX_RETRIES) {
+                            await sleep(1200 * attempt);
+                            continue;
+                        }
+                        break;
+                    }
+
+                    if (d && d.success) {
+                        succeeded = true;
+                        localStorage.setItem('mledger_user', JSON.stringify(d.user));
+                        
+                        const name = (d.user.name || d.user.username || d.user.full_name || d.user.user_name || d.user.fname || d.user.first_name || d.user.account_name || '').trim();
                         const hour = new Date().getHours();
                         let timeGreeting;
                         if (hour >= 5 && hour < 12) {
@@ -456,21 +620,43 @@
                         } else {
                             timeGreeting = 'Good evening';
                         }
-                        const greetText = `${timeGreeting} ${name} welcome`;
-                        greeting.innerText = greetText;
+                        showStatus("Login successful! 🌸", "#4CAF50");
+                        greeting.innerText = name
+                            ? `${timeGreeting} ${name}, welcome! Merry Christmas & Happy New Year!`
+                            : `${timeGreeting}, welcome! Merry Christmas & Happy New Year!`;
+
+                        setTimeout(() => {
+                            window.location.href = 'act.html';
+                        }, 1200);
+                        return;
                     }
-                    setTimeout(() => {
-                        window.location.href = 'act.html';
-                    }, 1200);
-                } else {
-                    showStatus(d.error || "Login failed", "#ffab00");
-                    greeting.innerText = "";
+
+                    // Only treat as wrong credentials if the server genuinely rejected the login
+                    if (d && d.success === false && !isBillingOrServerError(res.status, d.error || d.message)) {
+                        showStatus(d.error || "Incorrect phone number or PIN.", "#ffab00");
+                        greeting.innerText = "";
+                        btn.innerHTML = "Login";
+                        btn.disabled = false;
+                        return;
+                    }
+
+                    // Otherwise keep retrying
+                    if (attempt < MAX_RETRIES) {
+                        await sleep(1200 * attempt);
+                    }
+                } catch (err) {
+                    // Network drop, timeout, or CORS/server unreachable -> DO NOT show wrong password! Retry.
+                    if (attempt < MAX_RETRIES) {
+                        await sleep(1200 * attempt);
+                        continue;
+                    }
                 }
-            } catch (err) {
-                showStatus("invalid username & password.", "#ffab00");
+            }
+
+            if (!succeeded) {
+                showStatus("Poor connection or server busy. Please check your internet and try again.", "#ffab00");
                 greeting.innerText = "";
-            } finally {
-                btn.innerText = "Login";
+                btn.innerHTML = "Login";
                 btn.disabled = false;
             }
         }
@@ -511,7 +697,7 @@
             } catch (err) {
                 if (err?.message && !err.message.includes('Failed to fetch')) {
                     clearInterval(statusTimer);
-                    showStatus(err.message, '#ffab00');
+                    showStatus('Could not reach payment service. Please try again shortly.', '#ffab00');
                     resetButton.disabled = false;
                     resetButton.textContent = 'Verify & Update PIN';
                 } else {
@@ -580,7 +766,7 @@
                     }, 3000);
                 }
             } catch (error) {
-                showStatus(error.message || 'Could not connect to the payment server.', '#ffab00');
+                showStatus('Could not connect to the payment server. Please check your internet and try again.', '#ffab00');
                 resetButton.disabled = false;
                 resetButton.textContent = 'Verify & Update PIN';
             }
@@ -594,7 +780,7 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || data.success === false) {
-                throw new Error(data.error || data.message || 'Payment received, but PIN update failed.');
+                throw new Error('Payment received, but PIN update could not be completed. Please try again.');
             }
             showStatus("PIN updated successfully!", "#4CAF50");
             setTimeout(() => showSection('loginSection'), 1800);
