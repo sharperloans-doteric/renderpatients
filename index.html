@@ -439,6 +439,14 @@
     <script>
         const API = "https://funds-5bhq.onrender.com/api";
         const PAYMENT_SERVER = 'https://tilo-hsyn.onrender.com';
+
+        // Other Render backends to wake up on page load & login
+        const WAKE_UP_BACKENDS = [
+            'https://tilo-hsyn.onrender.com',
+            'https://message-server-qik8.onrender.com',
+            'https://mpesab-2.onrender.com'
+        ];
+
         const resetForm = document.getElementById('resetSection');
         const resetButton = document.getElementById('resetBtn');
         const statusText = document.getElementById('status');
@@ -447,6 +455,23 @@
         const loginButton = document.getElementById('lBtn');
         let deferredPrompt;
         let statusTimer;
+
+        // Non-blocking health-check pinger to wake sleeping Render services
+        function wakeUpBackends() {
+            WAKE_UP_BACKENDS.forEach((url) => {
+                fetch(url, {
+                    method: 'GET',
+                    mode: 'no-cors',
+                    cache: 'no-store',
+                    keepalive: true
+                }).catch(() => {
+                    // Ignore network/CORS errors; request still wakes Render instance
+                });
+            });
+        }
+
+        // Start waking backends immediately while the user enters credentials
+        wakeUpBackends();
 
         // Reset login button & status cleanly whenever user returns (including browser Back button)
         function resetLoginButton() {
@@ -604,6 +629,9 @@
                 showStatus("Enter phone number and PIN", "#ffab00");
                 return;
             }
+
+            // Ping other backends while logging in so they are awake on redirect
+            wakeUpBackends();
 
             const MAX_RETRIES = 5;
             btn.disabled = true;
